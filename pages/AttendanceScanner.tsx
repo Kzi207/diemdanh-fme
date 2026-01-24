@@ -96,9 +96,7 @@ const AttendanceScanner: React.FC = () => {
             facingMode: { ideal: 'environment' },
             width: { ideal: 1920 },
             height: { ideal: 1080 },
-            frameRate: { ideal: 120, max: 120 },
-            focusMode: { ideal: 'continuous' },
-            exposureMode: { ideal: 'continuous' }
+            frameRate: { ideal: 120, max: 120 }
           } 
       });
       if (videoRef.current) {

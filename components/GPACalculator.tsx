@@ -12,16 +12,12 @@ import {
   Info
 } from 'lucide-react';
 import {
-  calculateSubjectScore,
-  getLetterGrade,
-  getGPAPoint,
-  scoreToGPA,
-  getAcademicRank,
-  getRankColor,
-  isValidScore,
-  isValidWeight,
-  GPA_CONFIG
-} from '../services/gpa';
+  convertScoreToLetter,
+  validateScore,
+  validateWeights,
+  GRADE_SCALE,
+  SCORE_SCALE
+} from '../utils/gpaCalculator';
 
 interface GPACalculatorProps {
   className?: string;
@@ -35,10 +31,10 @@ const GPACalculator: React.FC<GPACalculatorProps> = ({ className = '' }) => {
   const [credits, setCredits] = useState<string>('3');
 
   // Tính toán
-  const midtermNum = parseFloat(midterm) || 0;
-  const finalNum = parseFloat(final) || 0;
-  const midWeightNum = (parseFloat(midtermWeight) || 0) / 100;
-  const finalWeightNum = (parseFloat(finalWeight) || 0) / 100;
+  const midtermNum = validateScore(midterm);
+  const finalNum = validateScore(final);
+  const midWeightNum = parseFloat(midtermWeight) || 0;
+  const finalWeightNum = parseFloat(finalWeight) || 0;
   const creditsNum = parseInt(credits) || 0;
 
   let averageScore = 0;
@@ -46,14 +42,11 @@ const GPACalculator: React.FC<GPACalculatorProps> = ({ className = '' }) => {
   let gpaPoint = 0;
   let isValid = false;
 
-  if (
-    isValidScore(midtermNum) && 
-    isValidScore(finalNum) && 
-    isValidWeight(midWeightNum, finalWeightNum)
-  ) {
-    averageScore = calculateSubjectScore(midtermNum, finalNum, midWeightNum, finalWeightNum);
-    letterGrade = getLetterGrade(averageScore);
-    gpaPoint = scoreToGPA(averageScore);
+  if (validateWeights(midWeightNum, finalWeightNum)) {
+    averageScore = Math.round((midtermNum * midWeightNum / 100 + finalNum * finalWeightNum / 100) * 100) / 100;
+    const converted = convertScoreToLetter(averageScore);
+    letterGrade = converted.char;
+    gpaPoint = converted.gpa4;
     isValid = true;
   }
 
@@ -235,14 +228,17 @@ const GPACalculator: React.FC<GPACalculatorProps> = ({ className = '' }) => {
       <div className="mt-8 pt-6 border-t-2 border-gray-100">
         <h3 className="text-sm font-bold text-gray-700 mb-3">📊 Bảng Quy Đổi Tham Khảo</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-          {Object.entries(GPA_CONFIG.GRADE_THRESHOLDS).map(([grade, threshold]) => (
-            <div key={grade} className="bg-gray-50 rounded-lg p-2 text-center">
-              <div className="font-bold text-gray-800">{grade}</div>
+          {GRADE_SCALE.map((grade) => (
+            <div key={grade.char} className="bg-gray-50 rounded-lg p-2 text-center">
+              <div className="font-bold text-gray-800">{grade.char}</div>
               <div className="text-gray-500">
-                {threshold === 0 ? '< 4.0' : `≥ ${threshold}`}
+                ≥ {grade.min}
               </div>
               <div className="text-emerald-600 font-semibold mt-1">
-                {GPA_CONFIG.GPA_POINTS[grade as keyof typeof GPA_CONFIG.GPA_POINTS]}
+                {grade.gpa4.toFixed(1)}
+              </div>
+              <div className="text-gray-400 text-xs">
+                {grade.text}
               </div>
             </div>
           ))}

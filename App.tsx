@@ -253,6 +253,16 @@ const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, o
 
         {/* CÁC HÀNH ĐỘNG CHÂN TRANG */}
         <div className="p-4 border-t border-gray-100 shrink-0 space-y-2">
+          {/* Nút Trang chủ */}
+          <Link
+            to="/"
+            onClick={() => { if (window.innerWidth < 768) onClose() }}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors border border-gray-200"
+            title="Quay về trang chủ"
+          >
+            <Home size={20} /> Trang chủ
+          </Link>
+
           {/* Nút Cài đặt */}
           <Link
             to={isDRLMode ? '/drl/settings' : isGPAMode ? '/gpa/settings' : '/settings'}

@@ -320,107 +320,278 @@ npm run dev       # Chỉ frontend
 
 ## 📖 Hướng Dẫn Sử Dụng
 
-### 📱 Điểm Danh QR
+> 📚 **Xem hướng dẫn chi tiết**: [HUONG_DAN_SU_DUNG_DRL.md](./HUONG_DAN_SU_DUNG_DRL.md)
 
-<table>
-<tr>
-<td width="50%">
+### 🎓 HƯỚNG DẪN CHO SINH VIÊN
 
-#### 👨‍🏫 Dành cho Giảng viên
+<details>
+<summary><b>📝 Chấm Điểm Rèn Luyện</b></summary>
 
-1. **Tạo hoạt động**
-   - Vào "Học Phần & Điểm Danh"
-   - Click "Tạo buổi học mới"
-   - Điền thông tin: Tên, Thời gian
+#### Bước 1: Đăng nhập
+```
+Username: Mã số sinh viên (ví dụ: CNCD2511016)
+Password: 123456 (mặc định)
+```
 
-2. **Tạo mã QR**
-   - Click vào buổi học
-   - Click "Tạo mã QR"
-   - Hiển thị QR cho sinh viên quét
+#### Bước 2: Điền điểm tự đánh giá
 
-3. **Xem thống kê**
-   - Vào "Báo Cáo Thống Kê"
-   - Chọn lớp/buổi học
-   - Xem biểu đồ & xuất Excel
+**5 nhóm tiêu chí (Tổng 100 điểm):**
+1. 📚 **Học tập** (Max: 20đ) - Kết quả học tập, nghiên cứu khoa học
+2. 🏛️ **Nội quy** (Max: 25đ) - Ý thức chấp hành, đi học đúng giờ
+3. 🤝 **Hoạt động** (Max: 20đ) - CT-XH, VH-VN-TT
+4. 🌍 **Cộng đồng** (Max: 25đ) - Ý thức công dân, tình nguyện
+5. 🏅 **Thành tích** (Max: 10đ) - Cán bộ lớp, giải thưởng
 
-</td>
-<td width="50%">
+**Cách nhập điểm:**
+- ✍️ Click vào ô điểm → Nhập số → **Tự động lưu** khi rời khỏi ô
+- 📷 Upload minh chứng: Click icon 📷 → Chọn ảnh (max 5MB)
+- 👁️ Xem lại ảnh: Click icon 👁️
+- 🗑️ Xóa ảnh: Click icon 🗑️
 
-#### 👨‍🎓 Dành cho Sinh viên
+#### Bước 3: Nộp phiếu
+1. Kiểm tra kỹ tất cả thông tin
+2. Click nút **"Lưu & Gửi"**
+3. Xác nhận → Trạng thái đổi thành **"Đã nộp"** ✅
 
-1. **Quét mã QR**
-   - Vào "Tra cứu Điểm danh"
-   - Click "Quét QR"
-   - Cho phép camera
-   - Quét mã QR từ giảng viên
+#### Bước 4: Hủy nộp (nếu cần sửa)
+1. Click nút **"Hủy nộp (Sửa lại)"** màu vàng
+2. Chỉnh sửa thông tin
+3. Nộp lại
 
-2. **Xem lịch sử**
-   - Vào "Tra cứu Điểm danh"
-   - Xem danh sách buổi đã điểm danh
-   - Kiểm tra thời gian điểm danh
+#### 💡 Mẹo:
+- ⚡ Hệ thống **tự động lưu** sau 1.5 giây khi thay đổi
+- 📱 Có thể sử dụng trên điện thoại
+- 📥 Xuất PDF để lưu trữ
+- ⏰ Nộp trước hạn để tránh quá thời gian
 
-</td>
-</tr>
-</table>
+</details>
+
+<details>
+<summary><b>📱 Điểm Danh QR</b></summary>
+
+#### Quét mã điểm danh
+1. Vào **"Tra cứu Điểm danh"**
+2. Click **"Quét QR"**
+3. Cho phép truy cập camera
+4. Quét mã QR từ giảng viên
+5. Xác nhận điểm danh thành công ✅
+
+#### Xem lịch sử điểm danh
+- 📋 Danh sách buổi học đã điểm danh
+- ⏰ Thời gian điểm danh
+- 📊 Tỷ lệ điểm danh
+
+</details>
+
+<details>
+<summary><b>🎯 Tra cứu GPA</b></summary>
+
+#### Xem điểm học tập
+1. Vào **"Cổng Thông Tin Đào Tạo"**
+2. Chọn học kỳ
+3. Xem bảng điểm:
+   - 📝 Điểm Giữa kỳ (40%)
+   - 📝 Điểm Cuối kỳ (60%)
+   - 📊 Điểm TB (Hệ 10)
+   - 🔤 Điểm chữ (A, B+, B, ...)
+   - 🎯 GPA (Hệ 4.0)
+
+#### Thống kê cá nhân
+```
+📚 Tổng Tín Chỉ: 15
+📈 GPA (Hệ 10): 8.25
+🎯 GPA (Hệ 4): 3.45
+🏅 Xếp Loại: Giỏi
+```
+
+</details>
 
 ---
 
-### 🏆 Chấm Điểm DRL
+### 👥 HƯỚNG DẪN CHO BAN CÁN SỰ / ADMIN
 
-<table>
-<tr>
-<td width="50%">
+<details>
+<summary><b>📊 Quản lý Điểm Rèn Luyện</b></summary>
 
-#### 👨‍🎓 Sinh viên
+#### 1️⃣ Tạo đợt chấm (Admin)
 
-**Bước 1: Tự đánh giá**
+**Vào "Quản lý Đợt chấm":**
 ```
-1. Vào "Điểm Rèn Luyện"
-2. Chọn học kỳ
-3. Điền điểm cho 5 tiêu chí
-4. Upload minh chứng (tối đa 8 ảnh/mục)
-5. Click "Nộp bài"
-```
-
-**5 Tiêu chí DRL:**
-- 📚 Ý thức học tập (25đ)
-- 🏛️ Ý thức chấp hành (25đ)  
-- 🤝 Ý thức cộng đồng (20đ)
-- 🎯 Ý thức tự rèn luyện (20đ)
-- 🏅 Phẩm chất công dân (10đ)
-
-</td>
-<td width="50%">
-
-#### 👥 BCH/Admin
-
-**Bước 1: Tạo đợt chấm**
-```
-1. Vào "Quản lý Đợt chấm"
-2. Click "Tạo đợt mới"
-3. Chọn học kỳ, thời gian
-4. Kích hoạt đợt chấm
+1. Click "Tạo đợt mới"
+2. Nhập thông tin:
+   - Mã đợt: HK1_2024
+   - Tên: Học kỳ 1 năm 2024-2025
+   - Ngày bắt đầu: 01/09/2024
+   - Ngày kết thúc: 31/12/2024
+3. Click "Tạo đợt chấm"
+4. Click "Kích hoạt"
 ```
 
-**Bước 2: Duyệt điểm**
+#### 2️⃣ Quản lý sinh viên
+
+**Thêm sinh viên:**
+- **Thủ công**: Click "Thêm Sinh viên" → Điền thông tin
+- **Import Excel**: Chuẩn bị file → Click "Import Excel"
+
+**Tạo tài khoản hàng loạt:**
+1. Chọn lớp
+2. Click **"Auto TK"**
+3. Hệ thống tự động tạo:
+   - Username: Mã sinh viên
+   - Password: 123456
+
+#### 3️⃣ Duyệt điểm sinh viên
+
+**Xem danh sách:**
 ```
-1. Vào "Thống Kê ĐRL"
-2. Chọn lớp/sinh viên
-3. Xem chi tiết + minh chứng
-4. Chỉnh sửa điểm (nếu cần)
-5. Duyệt hoặc Từ chối
+Trạng thái:
+⚪ Chưa làm    - Chưa điền điểm
+🔵 Đã nộp     - Chờ duyệt
+🟢 Đã duyệt   - Đã được duyệt
 ```
 
-**Bước 3: Xuất báo cáo**
-```
-1. Click "Xuất Excel"
-2. Chọn định dạng
-3. Download file
-```
+**Chấm điểm chi tiết:**
+1. Click nút **"Chấm"** ở sinh viên
+2. Xem điểm SV tự chấm (cột "SV")
+3. Xem minh chứng (click 👁️)
 
-</td>
-</tr>
-</table>
+**Duyệt/Từ chối:**
+- ✅ **Nút Check (xanh)**: 
+  - Click lần 1: Duyệt điểm SV
+  - Click lần 2: Hủy duyệt (set = 0)
+- ❌ **Nút X (đỏ)**:
+  - Click lần 1: Từ chối (set = 0)
+  - Click lần 2: Hủy từ chối (copy điểm SV)
+
+**Hoặc nhập điểm thủ công:**
+- Click vào ô "Lớp" → Nhập điểm
+- **Tự động lưu** ngay lập tức
+
+#### 4️⃣ Xuất báo cáo
+
+**Xuất Excel:**
+- Click **"Xuất Excel"** → Tải file
+
+**Xuất PDF hàng loạt:**
+1. Chọn sinh viên (checkbox)
+2. Click **"PDF đã chọn"**
+3. Tải file ZIP
+
+#### 5️⃣ Xem thống kê
+
+**Vào "Thống Kê ĐRL":**
+- 📊 Biểu đồ phân bố điểm
+- 📈 Tỷ lệ hoàn thành
+- 🎯 Xếp loại: Xuất sắc/Giỏi/Khá/TB/Yếu
+
+</details>
+
+<details>
+<summary><b>📱 Quản lý Điểm Danh</b></summary>
+
+#### Tạo buổi học
+1. Vào **"Học Phần & Điểm Danh"**
+2. Click **"Tạo buổi học mới"**
+3. Điền: Tên, Thời gian, Địa điểm
+
+#### Tạo mã QR
+1. Click vào buổi học
+2. Click **"Tạo mã QR"**
+3. Hiển thị cho sinh viên quét
+
+#### Xem thống kê
+- 📊 Tỷ lệ điểm danh
+- 📋 Danh sách có mặt/vắng
+- 📥 Xuất Excel
+
+</details>
+
+<details>
+<summary><b>🎓 Quản lý GPA</b></summary>
+
+#### Tạo môn học
+1. Vào **"Tính điểm GPA"**
+2. Tab **"Cấu hình Môn học"**
+3. Chọn Lớp + Học kỳ
+4. Nhập: Tên môn, Tín chỉ
+5. Thiết lập tỉ lệ GK/CK (40/60)
+
+#### Nhập điểm
+1. Click vào ô điểm
+2. Nhập điểm GK (0-10)
+3. Nhập điểm CK (0-10)
+4. Hệ thống tự động tính:
+   - Điểm TB = GK×40% + CK×60%
+   - Điểm chữ (A, B+, B, ...)
+   - GPA 4.0
+
+#### Thống kê lớp
+- Tab **"Thống kê GPA"**
+- Chọn lớp → Xem bảng điểm
+- Xuất Excel
+
+</details>
+
+<details>
+<summary><b>💡 Mẹo và Best Practices</b></summary>
+
+#### Cho Admin/BCH:
+
+1. **Tạo đợt chấm sớm**
+   - Tạo trước ít nhất 1 tuần
+   - Thông báo rõ thời gian
+
+2. **Quản lý tài khoản**
+   - Sử dụng "Auto TK" để tạo hàng loạt
+   - Reset password định kỳ
+
+3. **Duyệt điểm đều đặn**
+   - Không để sinh viên chờ lâu
+   - Kiểm tra minh chứng kỹ
+
+4. **Backup dữ liệu**
+   - Xuất Excel định kỳ
+   - Sử dụng tính năng Backup
+
+5. **Hướng dẫn sinh viên**
+   - Tổ chức buổi hướng dẫn
+   - Phát tài liệu
+
+</details>
+
+### 🔐 Phân Quyền Hệ Thống
+
+| Vai trò | Quyền hạn |
+|---------|-----------|
+| 👨‍💼 **Admin** | ✅ Tạo/sửa/xóa đợt chấm<br>✅ Quản lý lớp & SV<br>✅ Duyệt điểm<br>✅ Xem thống kê<br>✅ Backup/Restore |
+| 👥 **BCH/Lớp trưởng** | ✅ Xem danh sách lớp<br>✅ Duyệt điểm SV<br>✅ Xem thống kê<br>❌ Không tạo đợt chấm |
+| 🎓 **Sinh viên** | ✅ Chấm điểm cá nhân<br>✅ Upload minh chứng<br>✅ Xem điểm của mình<br>❌ Không xem điểm người khác |
+
+### ❓ Câu Hỏi Thường Gặp
+
+<details>
+<summary><b>Q: Tôi quên mật khẩu, phải làm sao?</b></summary>
+
+Liên hệ giáo viên chủ nhiệm hoặc ban cán sự lớp để được reset về `123456`.
+</details>
+
+<details>
+<summary><b>Q: Có thể sửa điểm sau khi nộp không?</b></summary>
+
+Có, nhấn nút **"Hủy nộp"** → Chỉnh sửa → Nộp lại.
+</details>
+
+<details>
+<summary><b>Q: Hệ thống có tự động lưu không?</b></summary>
+
+Có, mỗi khi thay đổi điểm, hệ thống tự động lưu sau 1.5 giây.
+</details>
+
+<details>
+<summary><b>Q: Làm sao để backup dữ liệu?</b></summary>
+
+Admin vào **Cài đặt** → **Backup & Restore** → Chọn **Backup Local** hoặc **Cloud**.
+</details>
 
 ---
 

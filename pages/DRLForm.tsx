@@ -163,8 +163,13 @@ const DRLForm: React.FC = () => {
 
     // Auto-save when scores change
     useEffect(() => {
-        if (isFirstRun.current || isLocked || !student) {
+        if (isFirstRun.current || !student || !currentUser) {
             isFirstRun.current = false;
+            return;
+        }
+
+        // Admin luôn được auto-save, sinh viên chỉ auto-save khi không bị locked
+        if (isLocked && currentUser.role === 'student') {
             return;
         }
 
@@ -179,7 +184,7 @@ const DRLForm: React.FC = () => {
         }, 1500);
 
         return () => clearTimeout(timer);
-    }, [scores, proofs]);
+    }, [scores, proofs, isLocked, student, currentUser, scoreData?.status]);
 
     const loadData = async (id: string, periodId: string) => {
         const students = await getStudents();
@@ -228,7 +233,11 @@ const DRLForm: React.FC = () => {
     };
 
     const saveToDatabase = async (status: string, proofsOverride?: Record<string, string>) => {
-        if (!student || !currentUser || !currentPeriodId || isLocked) return;
+        if (!student || !currentUser || !currentPeriodId) return;
+        
+        // Admin không bị ảnh hưởng bởi isLocked
+        // Sinh viên chỉ bị chặn nếu isLocked và không phải đang hủy nộp
+        if (isLocked && currentUser.role === 'student' && status !== 'draft') return;
 
         const totals = {
             self: calculateTotal(scores.self),
@@ -255,34 +264,74 @@ const DRLForm: React.FC = () => {
     };
 
     const handleSave = useCallback(async (isSubmit: boolean = false) => {
-        if (isLocked) return;
-        const statusMap = { student: 'submitted', monitor: 'approved' };
-        const newStatus = isSubmit ? (statusMap[currentUser?.role as keyof typeof statusMap] || 'draft') : (scoreData?.status || 'draft');
+        if (isLocked && currentUser?.role === 'student') return;
+        
+        let newStatus = scoreData?.status || 'draft';
+        
+        if (isSubmit) {
+            // Chỉ sinh viên mới đổi status sang 'submitted' khi nộp
+            if (currentUser?.role === 'student') {
+                newStatus = 'submitted';
+                // Lưu một lần cuối trước khi nộp (vì có thể có thay đổi chưa lưu)
+                await saveToDatabase(newStatus);
+                alert("Đã nộp phiếu chấm thành công! Toàn bộ điểm và minh chứng đã được lưu.");
+                navigate('/', { state: { selectedClassId: student?.classId, selectedPeriodId: currentPeriodId } });
+                return;
+            }
+            // Admin/Monitor không đổi status khi "Lưu & Gửi", chỉ lưu điểm
+            // Status chỉ thay đổi khi họ nhấn "Duyệt All"
+        }
 
         await saveToDatabase(newStatus);
-        if (isSubmit) {
-            alert("Đã lưu và gửi thành công!");
-            navigate(currentUser?.role === 'student' ? '/' : '/drl', { state: { selectedClassId: student?.classId, selectedPeriodId: currentPeriodId } });
-        } else {
-            setAutoSaveStatus('saved');
+        setAutoSaveStatus('saved');
+        if (isSubmit && currentUser?.role !== 'student') {
+            alert("Đã lưu điểm chấm thành công!");
         }
-    }, [isLocked, scoreData?.status, currentUser?.role]);
+    }, [isLocked, scoreData?.status, currentUser?.role, student?.classId, currentPeriodId, navigate, saveToDatabase]);
 
     const handleUnsubmit = useCallback(async () => {
-        if (isLocked) { alert("Đã hết hạn chỉnh sửa."); return; }
+        if (!currentUser || currentUser.role !== 'student') {
+            alert("Chỉ sinh viên mới có thể hủy nộp.");
+            return;
+        }
+        if (!scoreData || scoreData.status !== 'submitted') {
+            alert("Chỉ có thể hủy nộp khi đã nộp phiếu.");
+            return;
+        }
         if (!window.confirm("Bạn có chắc muốn HỦY NỘP để chỉnh sửa lại?")) return;
         try {
+            // Cập nhật state local NGAY LẬP TỨC để UI phản ánh
+            const newScoreData = { ...scoreData, status: 'draft' as any };
+            setScoreData(newScoreData);
+            
+            // Mở khóa ngay lập tức
+            setIsLocked(false);
+            setLockReason('');
+            
+            // Lưu vào database
             await saveToDatabase('draft');
+            
+            // Force re-render
+            setScores(prev => ({ ...prev }));
+            
             alert("Đã hủy nộp. Bạn có thể chỉnh sửa ngay bây giờ.");
         } catch (e) {
             alert("Lỗi: " + (e as Error).message);
+            // Nếu lỗi, rollback
+            setScoreData(prev => prev ? { ...prev, status: 'submitted' } : null);
         }
-    }, [isLocked]);
+    }, [currentUser, scoreData, saveToDatabase]);
 
     const canEdit = (column: 'self' | 'class') => {
-        if (!currentUser || isLocked) return false;
+        if (!currentUser) return false;
         const role = currentUser.role;
+        
+        // Admin luôn có thể chỉnh sửa mọi cột, không bị ảnh hưởng bởi isLocked
         if (role === 'admin') return true;
+        
+        // Các role khác bị ảnh hưởng bởi isLocked
+        if (isLocked) return false;
+        
         if (role === 'student') return column === 'self' && (!scoreData || scoreData.status === 'draft');
         if (role === 'monitor' && column === 'class') return !scoreData || ['submitted'].includes(scoreData.status);
         return false;
@@ -323,6 +372,24 @@ const DRLForm: React.FC = () => {
         if (valueStr !== '' && Number(valueStr) > c.max) alert(`Điểm không hợp lệ! Mục này tối đa là ${c.max} điểm.`);
         setScores(prev => ({ ...prev, [type]: { ...prev[type], [c.id]: val } }));
     }, []);
+
+    // Xử lý nút Duyệt/Từ chối cho admin với logic toggle
+    const handleApproveOrReject = useCallback((c: any, action: 'approve' | 'reject') => {
+        const currentClassScore = scores.class[c.id] || 0;
+        const selfScore = scores.self[c.id] || 0;
+        
+        if (action === 'approve') {
+            // Nếu đã duyệt rồi (= điểm SV), toggle về 0
+            // Nếu chưa duyệt, set = điểm SV
+            const newVal = currentClassScore === selfScore && selfScore > 0 ? 0 : selfScore;
+            setScores(prev => ({ ...prev, class: { ...prev.class, [c.id]: newVal } }));
+        } else {
+            // Nếu đã từ chối rồi (= 0), toggle về điểm SV
+            // Nếu chưa từ chối, set = 0
+            const newVal = currentClassScore === 0 ? selfScore : 0;
+            setScores(prev => ({ ...prev, class: { ...prev.class, [c.id]: newVal } }));
+        }
+    }, [scores]);
 
     const handleApproveClass = useCallback(async () => {
         if (!window.confirm("Bạn có chắc muốn duyệt điểm cuối cùng?")) return;
@@ -441,7 +508,8 @@ const DRLForm: React.FC = () => {
 
         return (
             <input type="number" min="0" max={c.max} value={val === 0 ? "0" : val.toString()}
-                onChange={(e) => handleInputChange(c, e.target.value, type)} disabled={!editable || !isVisible}
+                onChange={(e) => handleInputChange(c, e.target.value, type)} 
+                disabled={!editable || !isVisible}
                 onFocus={(e) => e.target.select()}
                 className={`w-full text-center border rounded px-0 py-1 h-7 text-xs ${!editable || !isVisible ? 'bg-gray-100 border-transparent text-gray-500 cursor-not-allowed' : 'bg-white border-blue-300 focus:ring-1 focus:ring-blue-500'}`}
             />
@@ -557,7 +625,9 @@ const DRLForm: React.FC = () => {
             <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-4 justify-between">
                 <div className="flex items-center gap-4 w-full md:w-auto">
                     {currentUser?.role !== 'student' && (
-                        <button onClick={handleBack} className="p-2 hover:bg-gray-200 rounded-full shrink-0"><ArrowLeft size={20} /></button>
+                        <button onClick={handleBack} className="p-2 hover:bg-gray-200 rounded-full shrink-0">
+                            <ArrowLeft size={20} />
+                        </button>
                     )}
 
                     <div className="flex-1">
@@ -639,13 +709,15 @@ const DRLForm: React.FC = () => {
                                         <label className="md:hidden text-[10px] text-center text-purple-400 font-bold uppercase mb-1">Lớp</label>
                                         <div className="flex items-center gap-1">
                                             <div className="w-12 md:w-full">{renderInput(c, 'class')}</div>
-                                            {canEdit('class') && (
+                                            {canEdit('class') && currentUser?.role !== 'student' && (
                                                 <>
-                                                    <button onClick={() => handleInputChange(c, (scores.self[c.id] || 0).toString(), 'class')}
-                                                        className={`p-2 md:p-1.5 rounded transition-all shadow-sm border ${scores.class[c.id] === (scores.self[c.id] || 0) && scores.class[c.id] > 0 ? 'bg-green-600 text-white border-green-700 ring-2 ring-green-200' : 'bg-white text-green-600 border-green-200 hover:bg-green-50'}`}>
+                                                    <button onClick={() => handleApproveOrReject(c, 'approve')}
+                                                        title={scores.class[c.id] === (scores.self[c.id] || 0) && scores.class[c.id] > 0 ? 'Ấn lại để hủy duyệt' : 'Duyệt điểm SV'}
+                                                        className={`p-2 md:p-1.5 rounded transition-all shadow-sm border ml-[3mm] ${scores.class[c.id] === (scores.self[c.id] || 0) && scores.class[c.id] > 0 ? 'bg-green-600 text-white border-green-700 ring-2 ring-green-200' : 'bg-white text-green-600 border-green-200 hover:bg-green-50'}`}>
                                                         <Check className="w-[18px] h-[18px] md:w-[14px] md:h-[14px]" strokeWidth={3} />
                                                     </button>
-                                                    <button onClick={() => handleInputChange(c, "0", 'class')}
+                                                    <button onClick={() => handleApproveOrReject(c, 'reject')}
+                                                        title={scores.class[c.id] === 0 ? 'Ấn lại để hủy từ chối' : 'Từ chối (set 0)'}
                                                         className={`p-2 md:p-1.5 rounded transition-all shadow-sm border ${scores.class[c.id] === 0 ? 'bg-red-600 text-white border-red-700 ring-2 ring-red-200' : 'bg-white text-red-600 border-red-200 hover:bg-red-50'}`}>
                                                         <X className="w-[18px] h-[18px] md:w-[14px] md:h-[14px]" strokeWidth={3} />
                                                     </button>
@@ -690,7 +762,7 @@ const DRLForm: React.FC = () => {
                     {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Xuất Phiếu PDF
                 </button>
 
-                {!isLocked && currentUser?.role === 'student' && scoreData?.status === 'submitted' && (
+                {currentUser?.role === 'student' && scoreData?.status === 'submitted' && (
                     <button onClick={handleUnsubmit} className="px-4 py-2 bg-yellow-100 text-yellow-800 border border-yellow-300 rounded-lg hover:bg-yellow-200 text-sm font-bold flex items-center gap-2">
                         <Undo2 size={16} /> Hủy nộp (Sửa lại)
                     </button>
