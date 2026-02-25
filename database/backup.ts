@@ -9,7 +9,7 @@ import { Q } from './db';
 
 const { DB_NAME = 'diemdanh', GOOGLE_SHEET_API = '' } = process.env;
 export const BACKUP_DIR = path.join(__dirname, '../backups');
-const INTERVAL_MS = 2 * 24 * 60 * 60 * 1000; // 2 ngày
+const INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 giờ
 const MAX_BACKUPS = 10;
 const MAX_BACKUP_AGE_DAYS = 10;
 

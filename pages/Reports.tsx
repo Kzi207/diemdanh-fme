@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, AttendanceRecord, Student, ClassGroup, Subject } from '../types';
-import { getActivities, getAttendance, getClasses, getStudents, getSubjects, markAttendance, deleteAttendance } from '../services/storage';
+import { getActivities, getAttendance, getClasses, getStudents, getAttendanceSubjects, markAttendance, deleteAttendance } from '../services/storage';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Download, Filter, UserCheck, UserX, ArrowUp } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -42,7 +42,7 @@ const Reports: React.FC = () => {
     const [activitiesData, classesData, subjectsData] = await Promise.all([
       getActivities(),
       getClasses(),
-      getSubjects()
+      getAttendanceSubjects()
     ]);
     setActivities(activitiesData.reverse());
     setClasses(classesData);

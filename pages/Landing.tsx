@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogIn, Search, QrCode, Award, ChevronRight, LogOut, ArrowRight, User, Calculator } from 'lucide-react';
 import { isLoggedIn, getCurrentUser, logout } from '../services/storage';
+import configData from '../config.json';
 
 const Landing: React.FC = () => {
   const navigate = useNavigate();
@@ -94,7 +95,7 @@ const Landing: React.FC = () => {
         {/* === HEADER SECTION (COMPACT) === */}
         <div className="text-center mb-6 flex flex-col items-center shrink-0">
              <img 
-               src="https://file.kzii.site/logo_khoaktck_ctut.jpg" 
+               src={configData.websiteLogo || "./logo_khoaktck_ctut.png"}
                alt="CTU Logo" 
                className="w-16 h-16 md:w-20 md:h-20 object-contain mb-3 drop-shadow-lg" 
              />

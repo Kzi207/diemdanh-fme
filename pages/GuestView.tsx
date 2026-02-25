@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { getClasses, getActivities, getAttendance, getStudents, getSubjects } from '../services/storage';
+import { getClasses, getActivities, getAttendance, getStudents, getAttendanceSubjects } from '../services/storage';
 import { ClassGroup, Activity, Subject, Student, AttendanceRecord } from '../types';
 import { Search, Calendar, Users, ChevronRight, CheckCircle, XCircle, ArrowLeft, ArrowUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -37,7 +37,7 @@ const GuestView: React.FC = () => {
   }, [selectedActivity]);
 
   const loadInitialData = async () => {
-    const [c, s, a] = await Promise.all([getClasses(), getSubjects(), getActivities()]);
+    const [c, s, a] = await Promise.all([getClasses(), getAttendanceSubjects(), getActivities()]);
     setClasses(c);
     setSubjects(s);
     setActivities(a);
@@ -77,7 +77,7 @@ const GuestView: React.FC = () => {
           <button onClick={() => navigate('/')} className="text-gray-500 hover:text-[#2563eb] p-1 shrink-0"><ArrowLeft/></button>
           
           <div className="flex items-center gap-3">
-             <img src="https://file.kzii.site/logo_khoaktck_ctut.jpg" alt="Logo" className="w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] object-contain shrink-0" />
+             <img src="../" alt="Logo" className="w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] object-contain shrink-0" />
              <div className="flex flex-col justify-center">
                 <div className="flex flex-col sm:flex-row sm:items-baseline gap-1">
                     <div className="font-bold text-[#1e3a8a] text-[11px] sm:text-[13px] whitespace-nowrap">TRƯỜNG ĐẠI HỌC</div>

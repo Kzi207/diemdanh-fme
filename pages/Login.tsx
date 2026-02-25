@@ -4,6 +4,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { login, getApiUrl, getCurrentUser, logout, loginWithGoogleAccount } from '../services/storage';
 import { Lock, LogIn, User, ArrowLeft, Settings, AlertCircle, Info, HelpCircle } from 'lucide-react';
 import { signInWithGoogle, isFirebaseConfigured } from '../services/firebase';
+import configData from '../config.json';
 
 const Login: React.FC = () => {
     const [username, setUsername] = useState('');
@@ -129,7 +130,7 @@ const Login: React.FC = () => {
                 </Link>
 
                 <div className="bg-white p-8 border-b border-gray-100 flex flex-col items-center text-center pt-10">
-                    <img src="./logo_khoaktck_ctut.png" alt="Logo" className="w-[80px] h-[80px] object-contain mb-4" />
+                    <img src={configData.websiteLogo || "./logo_khoaktck_ctut.png"} alt="Logo" className="w-[80px] h-[80px] object-contain mb-4" />
                     <div className="flex flex-col items-center justify-center w-full px-2">
                         <div className="font-bold text-[#1e3a8a] leading-none mb-1 text-[13px] sm:text-[14px]">TRƯỜNG ĐẠI HỌC</div>
                         <div className="font-black text-[#1e3a8a] uppercase leading-none mb-3 text-[16px] sm:text-[18px]">KỸ THUẬT – CÔNG NGHỆ CẦN THƠ</div>

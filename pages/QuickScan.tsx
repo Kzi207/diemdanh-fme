@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { getClasses, getSubjects, getActivities } from '../services/storage';
+import { getClasses, getAttendanceSubjects, getActivities } from '../services/storage';
 import { ClassGroup, Subject, Activity } from '../types';
 import { useNavigate } from 'react-router-dom';
 import { QrCode, ArrowRight } from 'lucide-react';
@@ -15,7 +15,7 @@ const QuickScan: React.FC = () => {
   const [selectedSubject, setSelectedSubject] = useState('');
 
   useEffect(() => {
-    Promise.all([getClasses(), getSubjects(), getActivities()]).then(([c, s, a]) => {
+    Promise.all([getClasses(), getAttendanceSubjects(), getActivities()]).then(([c, s, a]) => {
         setClasses(c);
         setSubjects(s);
         setActivities(a.reverse()); // Show newest first

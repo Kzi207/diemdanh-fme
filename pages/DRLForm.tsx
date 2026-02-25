@@ -97,7 +97,6 @@ const DRLForm: React.FC = () => {
     const [imageError, setImageError] = useState(false);
     const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
     const isFirstRun = useRef(true);
-    const [showBackToTop, setShowBackToTop] = useState(false);
     const [isLocked, setIsLocked] = useState(false);
     const [lockReason, setLockReason] = useState('');
     const [isExporting, setIsExporting] = useState(false);
@@ -111,14 +110,6 @@ const DRLForm: React.FC = () => {
 
     // Memoized visibility
     const visibility = useMemo(() => ({ class: getVisibility() }), [getVisibility]);
-
-    useEffect(() => {
-        const handleScroll = () => setShowBackToTop(window.scrollY > 300);
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
-
-    const scrollToTop = useCallback(() => window.scrollTo({ top: 0, behavior: 'smooth' }), []);
 
     // Initialize: load periods and check lock
     useEffect(() => {
@@ -776,12 +767,6 @@ const DRLForm: React.FC = () => {
                     </button>
                 )}
             </div>
-
-            {showBackToTop && (
-                <button onClick={scrollToTop} className="fixed bottom-6 right-6 z-50 p-3 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition-all duration-300 hover:scale-110" title="Quay lại đầu trang">
-                    <ArrowUp size={24} />
-                </button>
-            )}
         </div>
     );
 };

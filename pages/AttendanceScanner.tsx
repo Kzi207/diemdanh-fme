@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import jsQR from 'jsqr';
 import { markAttendance, getActivities } from '../services/storage';
 import { Activity, Student } from '../types';
-import { ArrowLeft, Camera, CheckCircle, XCircle, AlertCircle, Image as ImageIcon, ArrowUp } from 'lucide-react';
+import { ArrowLeft, Camera, CheckCircle, XCircle, AlertCircle, ArrowUp } from 'lucide-react';
 
 const AttendanceScanner: React.FC = () => {
   const { activityId } = useParams<{ activityId: string }>();
@@ -12,7 +12,6 @@ const AttendanceScanner: React.FC = () => {
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [activity, setActivity] = useState<Activity | null>(null);
   const [cameraError, setCameraError] = useState<string>('');
@@ -329,85 +328,6 @@ const AttendanceScanner: React.FC = () => {
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const maxFiles = Math.min(files.length, 7);
-    let successCount = 0;
-    let errorCount = 0;
-
-    setScanResult({
-      status: 'processing',
-      message: `Đang xử lý ${maxFiles} ảnh...`,
-    });
-
-    for (let i = 0; i < maxFiles; i++) {
-      const file = files[i];
-      
-      await new Promise<void>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const img = new Image();
-          img.onload = async () => {
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            if (!ctx) {
-              resolve();
-              return;
-            }
-
-            // Downscale large images for faster decode
-            const MAX_SIDE = 1400;
-            let w = img.width;
-            let h = img.height;
-            const maxCurrent = Math.max(w, h);
-            if (maxCurrent > MAX_SIDE) {
-              const scale = MAX_SIDE / maxCurrent;
-              w = Math.round(w * scale);
-              h = Math.round(h * scale);
-            }
-            canvas.width = w;
-            canvas.height = h;
-            ctx.drawImage(img, 0, 0, w, h);
-            
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "attemptBoth" });
-            
-            if (code && code.data) {
-              lastCodeRef.current = ''; 
-              lastScanTimeRef.current = 0;
-              await handleScan(code.data);
-              successCount++;
-              
-              // Update progress
-              setScanResult({
-                status: 'processing',
-                message: `Đã xử lý ${i + 1}/${maxFiles} - Thành công: ${successCount}`,
-              });
-              
-              // Short delay between scans
-              await new Promise(r => setTimeout(r, 500));
-            } else {
-              errorCount++;
-            }
-            resolve();
-          };
-          img.src = event.target?.result as string;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    // Final result
-    setScanResult({
-      status: successCount > 0 ? 'success' : 'error',
-      message: `Hoàn thành! Thành công: ${successCount}/${maxFiles}${errorCount > 0 ? ` - Lỗi: ${errorCount}` : ''}`,
-    });
-
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
   const getStatusColor = () => {
     switch(scanResult.status) {
       case 'processing': return 'bg-blue-50 border-blue-500 text-blue-800';
@@ -469,28 +389,6 @@ const AttendanceScanner: React.FC = () => {
                 </div>
             </div>
         )}
-
-        {/* Upload Button */}
-        <div className="absolute bottom-6 sm:bottom-8 left-0 right-0 flex justify-center z-20 pointer-events-none px-4">
-            <input 
-                type="file" 
-                ref={fileInputRef} 
-                onChange={handleFileUpload} 
-                accept="image/*"
-                multiple
-                className="hidden" 
-            />
-            <button 
-                onClick={() => fileInputRef.current?.click()}
-                className="pointer-events-auto bg-gradient-to-r from-blue-600 to-blue-700 backdrop-blur border-2 border-blue-400 text-white px-8 py-4 sm:px-10 sm:py-5 rounded-2xl flex items-center gap-3 hover:from-blue-700 hover:to-blue-800 hover:scale-105 active:scale-95 transition-all font-bold text-base sm:text-lg shadow-2xl hover:shadow-blue-500/50 w-full max-w-xs sm:max-w-sm"
-            >
-                <ImageIcon size={28} className="sm:w-8 sm:h-8 shrink-0" strokeWidth={2.5} /> 
-                <div className="flex flex-col items-start leading-tight">
-                  <span>Tải ảnh QR</span>
-                  <span className="text-xs sm:text-sm font-normal text-blue-200">Tối đa 7 ảnh</span>
-                </div>
-            </button>
-        </div>
       </div>
 
       {/* Result Panel */}

@@ -3,84 +3,121 @@ import React, { useState, useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation, Link, useNavigate, Outlet } from 'react-router-dom';
 import { LayoutDashboard, Users, BookOpen, LogOut, Menu, X, BarChart3, Settings as SettingsIcon, Globe, QrCode, Award, Home, Repeat, Search, Calendar, Calculator, FileText, AlertTriangle, Wrench } from 'lucide-react';
 import { isLoggedIn, logout, getCurrentUser } from './services/storage';
-
-// === CẤU HÌNH BẢO TRÌ ===
-const MAINTENANCE_CONFIG = {
-  enabled: false, // Bật/Tắt thông báo bảo trì
-  message: 'Hệ thống đang trong quá trình bảo trì. Một số tính năng có thể bị gián đoạn.',
-  startTime: '2026-01-21 22:00', // Thời gian bắt đầu (tùy chọn)
-  endTime: '2026-01-22 02:00', // Thời gian kết thúc (tùy chọn)
-  type: 'warning' as 'warning' | 'error' | 'info', // Loại thông báo
-  allowAccess: true // Cho phép truy cập hệ thống hay không
-};
-
-// Component Banner Bảo Trì
-const MaintenanceBanner: React.FC = () => {
-  const [visible, setVisible] = useState(true);
-
-  if (!MAINTENANCE_CONFIG.enabled || !visible) return null;
-
-  const typeStyles = {
-    warning: 'bg-yellow-50 border-yellow-500 text-yellow-900',
-    error: 'bg-red-50 border-red-500 text-red-900',
-    info: 'bg-blue-50 border-blue-500 text-blue-900'
-  };
-
-  const iconColor = {
-    warning: 'text-yellow-600',
-    error: 'text-red-600',
-    info: 'text-blue-600'
-  };
-
-  return (
-    <div className={`${typeStyles[MAINTENANCE_CONFIG.type]} border-b-4 px-4 py-3 sticky top-0 z-50 shadow-md`}>
-      <div className="container mx-auto flex items-start gap-3">
-        <Wrench className={`${iconColor[MAINTENANCE_CONFIG.type]} shrink-0 mt-0.5`} size={24} />
-        <div className="flex-1">
-          <h3 className="font-bold text-base mb-1">Thông báo bảo trì hệ thống</h3>
-          <p className="text-sm opacity-90">{MAINTENANCE_CONFIG.message}</p>
-          {MAINTENANCE_CONFIG.startTime && MAINTENANCE_CONFIG.endTime && (
-            <p className="text-xs mt-2 opacity-75">
-              Thời gian: {MAINTENANCE_CONFIG.startTime} - {MAINTENANCE_CONFIG.endTime}
-            </p>
-          )}
-        </div>
-        <button
-          onClick={() => setVisible(false)}
-          className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-black/10 transition-colors shrink-0"
-          title="Ẩn thông báo"
-        >
-          <X size={20} />
-        </button>
-      </div>
-    </div>
-  );
-};
+import ContactBubble from './components/ContactBubble';
+import BackToTop from './components/BackToTop';
+import configData from './config.json';
 
 // Component Màn Hình Bảo Trì (khi không cho phép truy cập)
 const MaintenanceScreen: React.FC = () => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center p-4">
-      <div className="max-w-2xl w-full bg-white rounded-2xl shadow-2xl p-8 text-center">
-        <div className="bg-yellow-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
-          <Wrench className="text-yellow-600" size={48} />
-        </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">Hệ thống đang bảo trì</h1>
-        <p className="text-gray-600 text-lg mb-6">{MAINTENANCE_CONFIG.message}</p>
-        {MAINTENANCE_CONFIG.startTime && MAINTENANCE_CONFIG.endTime && (
-          <div className="bg-gray-50 rounded-lg p-4 mb-6">
-            <p className="text-sm text-gray-700">
-              <strong>Thời gian bảo trì:</strong><br />
-              {MAINTENANCE_CONFIG.startTime} - {MAINTENANCE_CONFIG.endTime}
-            </p>
+    <>
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
+        {/* Animated background grid */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#4f4f4f15_1px,transparent_1px),linear-gradient(to_bottom,#4f4f4f15_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_110%)]"></div>
+        
+        {/* Floating shapes */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-20 left-[10%] w-72 h-72 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute top-40 right-[15%] w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s', animationDuration: '4s' }}></div>
+          <div className="absolute bottom-20 left-[20%] w-80 h-80 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s', animationDuration: '5s' }}></div>
+          
+          {/* Floating icons */}
+          <div className="absolute top-[15%] right-[25%] opacity-5 animate-bounce" style={{ animationDuration: '3s' }}>
+            <Wrench size={40} className="text-white" />
           </div>
-        )}
-        <p className="text-gray-500 text-sm">
-          Chúng tôi đang nỗ lực khôi phục hệ thống sớm nhất có thể.<br />
-          Xin lỗi vì sự bất tiện này!
-        </p>
+          <div className="absolute bottom-[20%] left-[15%] opacity-5 animate-bounce" style={{ animationDuration: '4s', animationDelay: '1s' }}>
+            <SettingsIcon size={35} className="text-white" />
+          </div>
+          <div className="absolute top-[60%] right-[10%] opacity-5 animate-bounce" style={{ animationDuration: '3.5s', animationDelay: '0.5s' }}>
+            <AlertTriangle size={30} className="text-white" />
+          </div>
+        </div>
+
+        {/* Main content */}
+        <div className="relative z-10 text-center max-w-3xl mx-auto px-4">
+          {/* Logo & Icon */}
+          <div className="mb-8 flex flex-col items-center gap-6">
+            {/* Logo */}
+            <div className="relative">
+              <div className="absolute inset-0 bg-blue-400/20 rounded-full blur-2xl animate-pulse"></div>
+              <img 
+                src={configData.websiteLogo || "./logo_khoaktck_ctut.png"} 
+                alt="Logo" 
+                className="relative w-20 h-20 md:w-24 md:h-24 object-contain drop-shadow-2xl"
+              />
+            </div>
+            
+            {/* Icon */}
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full opacity-20 animate-ping"></div>
+              <div className="relative bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 w-20 h-20 rounded-full flex items-center justify-center shadow-2xl ring-4 ring-white/10">
+                <Wrench className="text-white animate-pulse" size={36} />
+              </div>
+            </div>
+          </div>
+
+          {/* Title with enhanced styling */}
+          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white mb-4 tracking-tight drop-shadow-2xl">
+            Hệ thống
+            <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-400 mt-2">
+              đang bảo trì
+            </span>
+          </h1>
+
+          {/* Decorative line */}
+          <div className="flex items-center justify-center gap-3 mb-8">
+            <div className="h-px w-16 bg-gradient-to-r from-transparent to-blue-400"></div>
+            <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></div>
+            <div className="h-px w-16 bg-gradient-to-l from-transparent to-blue-400"></div>
+          </div>
+
+          {/* Message Card */}
+          <div className="relative group">
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-3xl blur-xl opacity-30 group-hover:opacity-40 transition-opacity"></div>
+            <div className="relative bg-white/10 backdrop-blur-xl rounded-3xl p-8 md:p-10 border border-white/20 shadow-2xl">
+              <p className="text-white/90 text-lg md:text-xl leading-relaxed font-medium">
+                Chúng tôi đang nỗ lực khôi phục hệ thống sớm nhất có thể.
+              </p>
+              <p className="text-white/70 text-base md:text-lg mt-3">
+                Xin lỗi vì sự bất tiện này!
+              </p>
+              
+              {/* Animated progress indicator */}
+              <div className="mt-8 space-y-3">
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce shadow-lg shadow-blue-400/50"></div>
+                  <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce shadow-lg shadow-cyan-400/50" style={{ animationDelay: '0.1s' }}></div>
+                  <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce shadow-lg shadow-indigo-400/50" style={{ animationDelay: '0.2s' }}></div>
+                  <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce shadow-lg shadow-purple-400/50" style={{ animationDelay: '0.3s' }}></div>
+                </div>
+                <p className="text-white/50 text-sm font-medium tracking-wide">
+                  Đang xử lý...
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer note with better styling */}
+          <div className="mt-8 space-y-4">
+            <p className="text-white/60 text-sm md:text-base flex items-center justify-center gap-2">
+              <AlertTriangle size={16} className="text-yellow-400" />
+              Nếu cần hỗ trợ gấp, vui lòng liên hệ qua nút bên dưới
+            </p>
+            
+            {/* Additional info */}
+            <div className="flex flex-wrap items-center justify-center gap-4 text-white/40 text-xs md:text-sm">
+              <div className="flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>
+                <span>Đội ngũ kỹ thuật đang xử lý</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+      
+      {/* Contact Bubble */}
+      <ContactBubble contacts={configData?.contacts || {}} />
+    </>
   );
 };
 
@@ -121,7 +158,7 @@ const PrivateRoute: React.FC<{ children: React.ReactElement }> = ({ children }) 
   return isLoggedIn() ? children : <Navigate to="/login" />;
 };
 
-const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
+const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void; config?: any }> = ({ isOpen, onClose, config }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const currentUser = getCurrentUser();
@@ -214,15 +251,15 @@ const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, o
         <div className="flex flex-col items-center px-4 py-6 border-b border-gray-100 shrink-0 bg-white text-center relative">
           <button onClick={onClose} className="md:hidden text-gray-400 hover:text-gray-600 absolute top-4 right-4"><X /></button>
           <div className="mb-4">
-            <img src="./logo_khoaktck_ctut.png" alt="Logo" className="w-[56px] h-[56px] object-contain mx-auto" />
+            <img src={config?.websiteLogo || "./logo_khoaktck_ctut.png"} alt="Logo" className="w-[56px] h-[56px] object-contain mx-auto" />
           </div>
           <div className="w-full">
-            <div className="font-bold text-[#1e3a8a] text-[10px] uppercase mb-0.5">TRƯỜNG ĐẠI HỌC</div>
-            <div className="font-black text-[#1e3a8a] text-[12px] uppercase leading-tight mb-2">KỸ THUẬT – CÔNG NGHỆ CẦN THƠ</div>
+            <div className="font-bold text-[#1e3a8a] text-[10px] uppercase mb-0.5">{config?.universityName?.line1 || "TRƯỜNG ĐẠI HỌC"}</div>
+            <div className="font-black text-[#1e3a8a] text-[12px] uppercase leading-tight mb-2">{config?.universityName?.line2 || "KỸ THUẬT – CÔNG NGHỆ CẦN THƠ"}</div>
 
             <div className="w-12 h-[2px] bg-blue-600 mx-auto mb-2"></div>
 
-            <div className="font-black text-blue-700 text-[11px] uppercase tracking-wide">KHOA KỸ THUẬT CƠ KHÍ</div>
+            <div className="font-black text-blue-700 text-[11px] uppercase tracking-wide">{config?.departmentName || "KHOA KỸ THUẬT CƠ KHÍ"}</div>
           </div>
           <div className={`mt-4 px-3 py-1 rounded-full text-[10px] font-bold uppercase w-fit tracking-wide ${tagBg} ${textPrimary}`}>
             {systemName}
@@ -272,17 +309,6 @@ const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, o
             <SettingsIcon size={20} /> Cài đặt
           </Link>
 
-          {/* Nút chuyển hệ thống: Ẩn đối với sinh viên */}
-          {!isStudent && (
-            <Link
-              to="/"
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors border border-gray-200"
-              title="Quay về màn hình chọn hệ thống"
-            >
-              <Repeat size={20} /> Chuyển hệ thống
-            </Link>
-          )}
-
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-500 hover:bg-red-50 transition-colors"
@@ -297,8 +323,24 @@ const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, o
 
 const Layout: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
+  const [config, setConfig] = React.useState<any>(configData);
+  const mainContentRef = React.useRef<HTMLDivElement>(null);
   const location = useLocation();
   const isScanner = location.pathname.includes('/attendance/');
+
+  // Reload config khi component mount
+  React.useEffect(() => {
+    const loadConfig = async () => {
+      try {
+        const response = await fetch('./config.json?t=' + Date.now());
+        const data = await response.json();
+        setConfig(data);
+      } catch (error) {
+        console.error('Không thể tải config:', error);
+      }
+    };
+    loadConfig();
+  }, []);
 
   const isDRLMode = location.pathname.startsWith('/drl');
   const isGPAMode = location.pathname.startsWith('/gpa');
@@ -317,11 +359,8 @@ const Layout: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   if (isScanner) return <>{children || <Outlet />}</>;
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {/* Banner Bảo Trì */}
-      <MaintenanceBanner />
-
-      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+    <div className="flex h-screen overflow-hidden bg-gray-50">
+      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} config={config} />
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-40 bg-white h-16 border-b border-gray-100 flex items-center px-4 md:hidden shrink-0 shadow-sm">
           <button onClick={() => setIsSidebarOpen(true)} className="text-gray-600 p-2 -ml-2 hover:bg-gray-100 rounded-lg transition-colors">
@@ -331,17 +370,21 @@ const Layout: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
             {headerTitle}
           </span>
         </header>
-        <main className="flex-1 overflow-y-auto">
+        <main ref={mainContentRef} className="flex-1 overflow-y-auto">
           {children || <Outlet />}
         </main>
       </div>
+      {/* Contact Bubble */}
+      <ContactBubble contacts={config?.contacts || {}} />
+      {/* Back To Top Button */}
+      <BackToTop scrollContainerRef={mainContentRef} />
     </div>
   );
 };
 
 const App: React.FC = () => {
-  // Kiểm tra chế độ bảo trì toàn hệ thống
-  if (MAINTENANCE_CONFIG.enabled && !MAINTENANCE_CONFIG.allowAccess) {
+  // Kiểm tra chế độ bảo trì toàn hệ thống từ config
+  if (configData.maintenance?.enabled && !configData.maintenance?.allowAccess) {
     return <MaintenanceScreen />;
   }
 
