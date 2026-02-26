@@ -616,25 +616,25 @@ const DRLForm: React.FC = () => {
             <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mb-4 justify-between">
                 <div className="flex items-center gap-4 w-full md:w-auto">
                     {currentUser?.role !== 'student' && (
-                        <button onClick={handleBack} className="p-2 hover:bg-gray-200 rounded-full shrink-0">
-                            <ArrowLeft size={20} />
+                        <button onClick={handleBack} className="group p-2.5 hover:bg-gradient-to-br hover:from-slate-100 hover:to-slate-200 bg-white border border-slate-200 rounded-xl shrink-0 shadow-sm hover:shadow transition-all">
+                            <ArrowLeft size={20} className="text-slate-600 group-hover:text-slate-800 transition-colors" />
                         </button>
                     )}
 
                     <div className="flex-1">
-                        <h1 className="text-xl font-bold truncate">Chấm ĐRL: {student.lastName} {student.firstName}</h1>
+                        <h1 className="text-xl md:text-2xl font-bold truncate bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Chấm ĐRL: {student.lastName} {student.firstName}</h1>
                         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500 mt-1">
-                            <span className="font-mono bg-gray-100 px-1 rounded">{student.id}</span>
+                            <span className="font-mono bg-gradient-to-br from-slate-100 to-slate-200 px-2 py-1 rounded-lg text-slate-700 font-semibold">{student.id}</span>
                             <span className="hidden sm:inline">•</span>
-                            <div className="flex items-center gap-1">
-                                <Calendar size={14} className="text-blue-500" />
+                            <div className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
+                                <Calendar size={14} className="text-blue-600" />
                                 <select value={currentPeriodId} onChange={(e) => navigate(`?period=${e.target.value}`, { replace: true })}
-                                    className="bg-white border border-gray-300 text-gray-700 text-xs font-bold rounded focus:ring-blue-500 focus:border-blue-500 p-1 outline-none">
+                                    className="bg-transparent border-none text-blue-700 text-xs font-bold focus:ring-0 focus:outline-none cursor-pointer">
                                     {periods.map(p => (<option key={p.id} value={p.id}>{p.name}</option>))}
                                 </select>
                             </div>
                             <span className="hidden sm:inline">•</span>
-                            <span className={`font-bold uppercase text-xs px-2 py-0.5 rounded ${scoreData?.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-blue-50 text-blue-600'}`}>
+                            <span className={`font-bold uppercase text-xs px-3 py-1 rounded-lg shadow-sm ${scoreData?.status === 'approved' ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white' : 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white'}`}>
                                 {scoreData?.status || 'Mới tạo'}
                             </span>
                         </div>
@@ -704,12 +704,12 @@ const DRLForm: React.FC = () => {
                                                 <>
                                                     <button onClick={() => handleApproveOrReject(c, 'approve')}
                                                         title={scores.class[c.id] === (scores.self[c.id] || 0) && scores.class[c.id] > 0 ? 'Ấn lại để hủy duyệt' : 'Duyệt điểm SV'}
-                                                        className={`p-2 md:p-1.5 rounded transition-all shadow-sm border ml-[3mm] ${scores.class[c.id] === (scores.self[c.id] || 0) && scores.class[c.id] > 0 ? 'bg-green-600 text-white border-green-700 ring-2 ring-green-200' : 'bg-white text-green-600 border-green-200 hover:bg-green-50'}`}>
+                                                        className={`p-2 md:p-1.5 rounded-lg transition-all shadow-sm border-2 ml-[3mm] ${scores.class[c.id] === (scores.self[c.id] || 0) && scores.class[c.id] > 0 ? 'bg-gradient-to-br from-green-500 to-emerald-500 text-white border-green-600 ring-2 ring-green-200 shadow-md' : 'bg-white text-green-600 border-green-300 hover:bg-green-50 hover:border-green-400'}`}>
                                                         <Check className="w-[18px] h-[18px] md:w-[14px] md:h-[14px]" strokeWidth={3} />
                                                     </button>
                                                     <button onClick={() => handleApproveOrReject(c, 'reject')}
                                                         title={scores.class[c.id] === 0 ? 'Ấn lại để hủy từ chối' : 'Từ chối (set 0)'}
-                                                        className={`p-2 md:p-1.5 rounded transition-all shadow-sm border ${scores.class[c.id] === 0 ? 'bg-red-600 text-white border-red-700 ring-2 ring-red-200' : 'bg-white text-red-600 border-red-200 hover:bg-red-50'}`}>
+                                                        className={`p-2 md:p-1.5 rounded-lg transition-all shadow-sm border-2 ${scores.class[c.id] === 0 ? 'bg-gradient-to-br from-red-500 to-pink-500 text-white border-red-600 ring-2 ring-red-200 shadow-md' : 'bg-white text-red-600 border-red-300 hover:bg-red-50 hover:border-red-400'}`}>
                                                         <X className="w-[18px] h-[18px] md:w-[14px] md:h-[14px]" strokeWidth={3} />
                                                     </button>
                                                 </>
@@ -748,21 +748,21 @@ const DRLForm: React.FC = () => {
                 </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap justify-end gap-3 sticky bottom-0 bg-white/90 backdrop-blur p-2 border-t border-gray-200 shadow-lg">
-                <button onClick={handleExportPDF} disabled={isExporting} className="px-4 py-2 bg-purple-600 text-white border border-purple-700 rounded-lg hover:bg-purple-700 text-sm font-bold flex items-center gap-2 mr-auto">
-                    {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Xuất Phiếu PDF
+            <div className="mt-4 flex flex-wrap justify-end gap-2 md:gap-3 sticky bottom-0 bg-gradient-to-r from-white/95 to-slate-50/95 backdrop-blur-sm p-3 md:p-4 border-t border-slate-200 shadow-lg rounded-t-xl">
+                <button onClick={handleExportPDF} disabled={isExporting} className="px-4 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl hover:from-purple-700 hover:to-pink-700 text-sm font-bold flex items-center gap-2 mr-auto shadow-md hover:shadow-lg transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100">
+                    {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} <span className="hidden md:inline">Xuất Phiếu PDF</span><span className="md:hidden">PDF</span>
                 </button>
 
                 {currentUser?.role === 'student' && scoreData?.status === 'submitted' && (
-                    <button onClick={handleUnsubmit} className="px-4 py-2 bg-yellow-100 text-yellow-800 border border-yellow-300 rounded-lg hover:bg-yellow-200 text-sm font-bold flex items-center gap-2">
-                        <Undo2 size={16} /> Hủy nộp (Sửa lại)
+                    <button onClick={handleUnsubmit} className="px-4 py-2.5 bg-gradient-to-r from-yellow-400 to-orange-400 text-white rounded-xl hover:from-yellow-500 hover:to-orange-500 text-sm font-bold flex items-center gap-2 shadow-md hover:shadow-lg transition-all transform hover:scale-105">
+                        <Undo2 size={16} /> <span className="hidden sm:inline">Hủy nộp (Sửa lại)</span><span className="sm:hidden">Hủy nộp</span>
                     </button>
                 )}
 
-                <button onClick={() => handleSave(false)} disabled={isLocked} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium disabled:opacity-50">Lưu nháp</button>
+                <button onClick={() => handleSave(false)} disabled={isLocked} className="px-4 py-2.5 bg-white border-2 border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 hover:border-slate-400 text-sm font-bold transition-all shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed">Lưu nháp</button>
 
                 {canEdit(currentUser?.role === 'monitor' ? 'class' : 'self') && (
-                    <button onClick={() => handleSave(true)} disabled={isLocked} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium flex items-center gap-2 disabled:bg-gray-400">
+                    <button onClick={() => handleSave(true)} disabled={isLocked} className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-xl hover:from-blue-700 hover:to-cyan-700 text-sm font-bold flex items-center gap-2 disabled:from-gray-400 disabled:to-gray-400 shadow-md hover:shadow-lg transition-all transform hover:scale-105 disabled:cursor-not-allowed disabled:hover:scale-100">
                         <CheckCircle size={16} /> Lưu & Gửi
                     </button>
                 )}

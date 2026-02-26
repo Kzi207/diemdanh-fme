@@ -602,27 +602,28 @@ const DRLManager: React.FC = () => {
     const isAdminOrBCH = ['admin', 'bch', 'doankhoa'].includes(currentUser?.role || '');
 
     return (
-        <div className="p-2 max-w-full">
-            {/* Header Compact */}
-            <div className="flex flex-col gap-2 mb-2 bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+        <div className="p-3 md:p-4 max-w-full bg-gradient-to-br from-slate-50 to-blue-50 min-h-screen">
+            {/* Header Enhanced */}
+            <div className="flex flex-col gap-3 mb-4 bg-white p-4 md:p-5 rounded-2xl border-2 border-slate-200 shadow-lg">
                 {/* Row 1: Title + Period */}
-                <div className="flex flex-wrap justify-between items-center gap-2">
-                    <div className="flex items-center gap-2">
-                        <button onClick={() => navigate('/')} className="p-1.5 hover:bg-gray-100 rounded-full text-gray-600 transition-colors">
-                            <ArrowLeft size={18} />
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                    <div className="flex items-center gap-3">
+                        <button onClick={() => navigate('/')} className="group p-2.5 hover:bg-gradient-to-br hover:from-slate-100 hover:to-slate-200 bg-white border border-slate-200 rounded-xl transition-all shadow-sm hover:shadow">
+                            <ArrowLeft size={20} className="text-slate-600 group-hover:text-slate-800 transition-colors" />
                         </button>
                         <div>
-                            <h1 className="text-base font-bold text-gray-800 flex items-center gap-1">
-                                <Award size={18} className="text-yellow-500" /> Quản lý ĐRL
+                            <h1 className="text-xl md:text-2xl font-black bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent flex items-center gap-2">
+                                <div className="p-2 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-xl shadow-md"><Award size={24} className="text-white" /></div>
+                                Quản lý ĐRL
                             </h1>
-                            <div className="text-xs text-gray-500">HK: <span className="font-bold text-blue-600">{selectedPeriodId}</span></div>
+                            <div className="text-sm text-slate-500 mt-1">Học kỳ: <span className="font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">{selectedPeriodId}</span></div>
                         </div>
                     </div>
 
                     {/* Period Selector */}
-                    <div className="flex items-center bg-gray-50 rounded border p-0.5">
+                    <div className="flex items-center bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl border-2 border-blue-200 p-1 shadow-sm">
                         <select
-                            className="p-1 text-xs bg-transparent outline-none min-w-[80px]"
+                            className="p-2 text-sm font-semibold bg-transparent outline-none min-w-[120px] text-blue-700 cursor-pointer"
                             value={selectedPeriodId}
                             onChange={e => setSelectedPeriodId(e.target.value)}
                         >
@@ -632,36 +633,36 @@ const DRLManager: React.FC = () => {
                         {currentUser?.role === 'admin' && (
                             <button
                                 onClick={() => navigate('/drl/periods')}
-                                className="p-1 hover:bg-gray-200 rounded text-indigo-600"
+                                className="p-2 hover:bg-blue-200 rounded-lg text-indigo-600 transition-all"
                                 title="Đi tới trang Quản lý Đợt chấm"
                             >
-                                <Settings size={14} />
+                                <Settings size={16} />
                             </button>
                         )}
                     </div>
                 </div>
 
                 {/* Row 2: Class Selector + Actions */}
-                <div className="flex flex-wrap gap-2 items-center">
+                <div className="flex flex-wrap gap-2 md:gap-3 items-center">
                     {/* Class Selector */}
                     {isAdminOrBCH && (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-2">
                             <select
-                                className="border p-1.5 rounded text-xs bg-gray-50 shadow-sm outline-none focus:ring-1 ring-blue-500 min-w-[100px]"
+                                className="border-2 border-slate-300 p-2 md:p-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm outline-none focus:ring-2 ring-blue-500 focus:border-blue-500 min-w-[140px] hover:border-slate-400 transition-all"
                                 value={selectedClassId}
                                 onChange={e => setSelectedClassId(e.target.value)}
                             >
-                                <option value="">-- Chọn Lớp --</option>
+                                <option value="">📚 Chọn Lớp</option>
                                 {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
                             {/* Link to Class Management for full edit */}
                             {currentUser?.role === 'admin' && (
                                 <button
                                     onClick={() => navigate('/classes')}
-                                    className="p-1.5 bg-gray-100 text-gray-600 rounded border hover:bg-gray-200"
+                                    className="p-2 md:p-2.5 bg-gradient-to-br from-slate-100 to-slate-200 text-slate-700 rounded-xl border-2 border-slate-300 hover:border-slate-400 shadow-sm hover:shadow transition-all"
                                     title="Quản lý Danh sách Sinh viên (Thêm/Sửa/Xóa)"
                                 >
-                                    <Users size={14} />
+                                    <Users size={16} />
                                 </button>
                             )}
                         </div>
@@ -669,11 +670,11 @@ const DRLManager: React.FC = () => {
 
                     {/* Account Actions Group */}
                     {currentUser?.role === 'admin' && selectedClassId && (
-                        <div className="flex flex-wrap items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
                             <button
                                 onClick={handleCreateAccounts}
                                 disabled={isCreatingAccounts}
-                                className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-1.5 rounded text-xs flex items-center gap-1 hover:bg-indigo-100 disabled:opacity-50"
+                                className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-2 border-indigo-600 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:from-indigo-600 hover:to-purple-700 disabled:opacity-50 shadow-md hover:shadow-lg transition-all transform hover:scale-105 disabled:hover:scale-100"
                                 title="Tạo TK tự động cho toàn bộ lớp (nếu chưa có)"
                             >
                                 <UserPlus size={14} /> Auto TK
@@ -682,7 +683,7 @@ const DRLManager: React.FC = () => {
                             <button
                                 onClick={handleResetSelectedPasswords}
                                 disabled={isCreatingAccounts || selectedStudentIds.length === 0}
-                                className={`px-2 py-1.5 rounded text-xs flex items-center gap-1 font-medium border transition-colors ${selectedStudentIds.length > 0 ? 'bg-red-600 text-white border-red-700 hover:bg-red-700' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
+                                className={`px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 font-bold border-2 transition-all shadow-md transform ${selectedStudentIds.length > 0 ? 'bg-gradient-to-r from-red-500 to-pink-600 text-white border-red-600 hover:from-red-600 hover:to-pink-700 hover:shadow-lg hover:scale-105' : 'bg-slate-100 text-slate-400 border-slate-300 cursor-not-allowed'}`}
                                 title={selectedStudentIds.length > 0 ? `Cấp lại mật khẩu cho ${selectedStudentIds.length} SV đã chọn` : "Chọn SV để cấp lại mật khẩu"}
                             >
                                 <RefreshCcw size={14} /> Cấp MK {selectedStudentIds.length > 0 ? `(${selectedStudentIds.length})` : ''}
@@ -691,7 +692,7 @@ const DRLManager: React.FC = () => {
                             <button
                                 onClick={handleExportAccountsPDF}
                                 disabled={isGeneratingPDF}
-                                className="bg-orange-50 text-orange-700 border border-orange-200 px-2 py-1.5 rounded text-xs flex items-center gap-1 hover:bg-orange-100 disabled:opacity-50"
+                                className="bg-gradient-to-r from-orange-500 to-amber-600 text-white border-2 border-orange-600 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:from-orange-600 hover:to-amber-700 disabled:opacity-50 shadow-md hover:shadow-lg transition-all transform hover:scale-105 disabled:hover:scale-100"
                                 title="Xuất file PDF tài khoản"
                             >
                                 {isGeneratingPDF ? <RefreshCw size={14} className="animate-spin" /> : <FileText size={14} />} PDF
@@ -700,12 +701,12 @@ const DRLManager: React.FC = () => {
                     )}
 
                     {/* Export Actions */}
-                    <div className="flex flex-wrap items-center gap-1 ml-auto">
+                    <div className="flex flex-wrap items-center gap-2 ml-auto">
                         {isAdminOrBCH && (
                             <button
                                 onClick={handleExportZip}
                                 disabled={isExportingZip || students.length === 0}
-                                className="bg-purple-600 text-white px-3 py-1.5 rounded text-xs flex items-center gap-1 hover:bg-purple-700 disabled:bg-gray-400 font-medium"
+                                className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-3 md:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:from-purple-700 hover:to-pink-700 disabled:from-slate-400 disabled:to-slate-500 shadow-md hover:shadow-lg transition-all transform hover:scale-105 disabled:hover:scale-100"
                             >
                                 {isExportingZip ? (
                                     <>
@@ -717,7 +718,7 @@ const DRLManager: React.FC = () => {
                             </button>
                         )}
 
-                        <button onClick={exportExcel} disabled={students.length === 0} className="bg-green-600 text-white px-3 py-1.5 rounded text-xs flex items-center gap-1 hover:bg-green-700 disabled:bg-gray-400 font-medium">
+                        <button onClick={exportExcel} disabled={students.length === 0} className="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-3 md:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:from-green-700 hover:to-emerald-700 disabled:from-slate-400 disabled:to-slate-500 shadow-md hover:shadow-lg transition-all transform hover:scale-105 disabled:hover:scale-100">
                             <Download size={14} /> Excel
                         </button>
                     </div>
@@ -739,26 +740,26 @@ const DRLManager: React.FC = () => {
                 </div>
             ) : (
                 <>
-                    {/* Stats Compact */}
+                    {/* Stats Enhanced */}
                     {selectedClassId && (
-                        <div className="grid grid-cols-3 gap-2 mb-2">
-                            <div className="bg-white p-2 rounded-lg shadow-sm border border-gray-200 flex flex-col items-center justify-center">
-                                <div className="text-gray-500 text-[10px] uppercase font-bold">Tổng SV</div>
-                                <div className="text-lg font-bold leading-none text-gray-800">{stats.total}</div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                            <div className="bg-gradient-to-br from-slate-100 to-slate-200 p-4 md:p-5 rounded-2xl shadow-md border-2 border-slate-300 flex flex-col items-center justify-center hover:shadow-lg transition-all transform hover:scale-105">
+                                <div className="text-slate-600 text-xs uppercase font-bold mb-1">👥 Tổng sinh viên</div>
+                                <div className="text-3xl md:text-4xl font-black leading-none text-slate-800">{stats.total}</div>
                             </div>
-                            <div className="bg-white p-2 rounded-lg shadow-sm border border-gray-200 flex flex-col items-center justify-center">
-                                <div className="text-gray-500 text-[10px] uppercase font-bold">Đã chấm</div>
-                                <div className="text-lg font-bold text-blue-600 leading-none">{stats.graded} <span className="text-gray-400 text-xs font-normal">/ {stats.total}</span></div>
+                            <div className="bg-gradient-to-br from-blue-500 to-cyan-600 p-4 md:p-5 rounded-2xl shadow-md border-2 border-blue-600 flex flex-col items-center justify-center hover:shadow-lg transition-all transform hover:scale-105">
+                                <div className="text-blue-100 text-xs uppercase font-bold mb-1">✅ Đã chấm</div>
+                                <div className="text-3xl md:text-4xl font-black text-white leading-none">{stats.graded} <span className="text-blue-200 text-lg font-semibold">/ {stats.total}</span></div>
                             </div>
-                            <div className="bg-white p-2 rounded-lg shadow-sm border border-gray-200 flex flex-col items-center justify-center">
-                                <div className="text-gray-500 text-[10px] uppercase font-bold">Điểm TB</div>
-                                <div className="text-lg font-bold text-orange-600 leading-none">{stats.avg}</div>
+                            <div className="bg-gradient-to-br from-orange-500 to-amber-600 p-4 md:p-5 rounded-2xl shadow-md border-2 border-orange-600 flex flex-col items-center justify-center hover:shadow-lg transition-all transform hover:scale-105">
+                                <div className="text-orange-100 text-xs uppercase font-bold mb-1">📊 Điểm TB</div>
+                                <div className="text-3xl md:text-4xl font-black text-white leading-none">{stats.avg}</div>
                             </div>
                         </div>
                     )}
 
-                    {/* Table Compact */}
-                    <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden flex flex-col h-[calc(100vh-180px)]">
+                    {/* Table Enhanced */}
+                    <div className="bg-white rounded-2xl shadow-lg border-2 border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-180px)]">
                         {loading ? (
                             <div className="p-10 text-center text-gray-500 flex flex-col items-center justify-center h-full">
                                 <RefreshCw className="animate-spin mb-2" size={20} />
@@ -794,7 +795,7 @@ const DRLManager: React.FC = () => {
                                             const isSelected = selectedStudentIds.includes(s.id);
                                             const studentScore = scores.find(sc => sc.studentId === s.id && sc.semester === selectedPeriodId);
                                             return (
-                                                <tr key={s.id} className={`hover:bg-blue-50 transition-colors group ${isSelected ? 'bg-blue-50' : ''}`}>
+                                                <tr key={s.id} className={`hover:bg-gradient-to-r hover:from-blue-50 hover:to-cyan-50 transition-all group ${isSelected ? 'bg-blue-50' : ''}`}>
                                                     {/* Individual Checkbox */}
                                                     {currentUser?.role === 'admin' && (
                                                         <td className="p-1.5 px-2 text-center border-r border-gray-50">
@@ -822,7 +823,7 @@ const DRLManager: React.FC = () => {
                                                     <td className="p-1.5 px-2 text-center">
                                                         <button
                                                             onClick={() => navigate(`/drl/form/${s.id}?period=${selectedPeriodId}`)}
-                                                            className="bg-white border border-blue-200 text-blue-600 hover:bg-blue-600 hover:text-white px-2 py-1 rounded text-[11px] font-bold transition-all shadow-sm group-hover:border-blue-500"
+                                                            className="bg-gradient-to-r from-blue-600 to-cyan-600 border-2 border-blue-600 text-white hover:from-blue-700 hover:to-cyan-700 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shadow-sm hover:shadow-md transform hover:scale-105"
                                                         >
                                                             Chấm
                                                         </button>
@@ -860,7 +861,7 @@ const DRLManager: React.FC = () => {
                                         const isSelected = selectedStudentIds.includes(s.id);
                                         const studentScore = scores.find(sc => sc.studentId === s.id && sc.semester === selectedPeriodId);
                                         return (
-                                            <div key={s.id} className={`bg-white rounded-xl shadow-sm border p-4 transition-all ${isSelected ? 'border-blue-400 ring-1 ring-blue-400 bg-blue-50/20' : 'border-gray-200'}`}>
+                                            <div key={s.id} className={`bg-white rounded-2xl shadow-md border-2 p-4 transition-all hover:shadow-lg ${isSelected ? 'border-blue-500 ring-2 ring-blue-300 bg-gradient-to-br from-blue-50 to-cyan-50' : 'border-slate-200 hover:border-slate-300'}`}>
                                                 <div className="flex justify-between items-start mb-3">
                                                     <div className="flex items-start gap-3">
                                                         {currentUser?.role === 'admin' && (
@@ -895,7 +896,7 @@ const DRLManager: React.FC = () => {
 
                                                 <button
                                                     onClick={() => navigate(`/drl/form/${s.id}?period=${selectedPeriodId}`)}
-                                                    className="w-full py-2.5 bg-white border border-blue-600 text-blue-600 rounded-lg text-sm font-bold shadow-sm hover:bg-blue-50 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                                    className="w-full py-3 bg-gradient-to-r from-blue-600 to-cyan-600 border-2 border-blue-600 text-white rounded-xl text-sm font-bold shadow-md hover:from-blue-700 hover:to-cyan-700 hover:shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 transform hover:scale-105"
                                                 >
                                                     <FileText size={16} /> Chấm / Xem Chi Tiết
                                                 </button>
@@ -918,7 +919,7 @@ const DRLManager: React.FC = () => {
             {showBackToTop && (
                 <button
                     onClick={scrollToTop}
-                    className="fixed bottom-6 right-6 z-50 p-3 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition-all duration-300 hover:scale-110"
+                    className="fixed bottom-6 right-6 z-50 p-3 md:p-4 bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-2xl shadow-xl hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 hover:scale-110 border-2 border-indigo-500"
                     title="Quay lại đầu trang"
                 >
                     <ArrowUp size={24} />

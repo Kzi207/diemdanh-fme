@@ -1,19 +1,34 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
 
-// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
     host: true,
-    allowedHosts: ['dd.kzii.site']
+    allowedHosts: ["fme.kzii.site"],
+    proxy: {
+      '/admin-api': {
+        target: 'http://localhost:3004',
+        changeOrigin: true,
+        secure: false
+      },
+      '/api': {
+        target: 'http://localhost:3004',
+        changeOrigin: true,
+        secure: false
+      }
+    }
+  },
+  preview: {
+    port: 5173,
+    host: true
   },
   build: {
     minify: 'terser',
     terserOptions: {
       compress: {
-        drop_console: true, // Xóa console.log trong production
+        drop_console: true,
         drop_debugger: true
       }
     },
@@ -27,6 +42,6 @@ export default defineConfig({
       }
     },
     chunkSizeWarningLimit: 1000,
-    sourcemap: false // Tắt sourcemap để giảm size
+    sourcemap: false
   }
-});
+})

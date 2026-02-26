@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation, Link, useNavigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, Link, useNavigate, Outlet } from 'react-router-dom';
 import { LayoutDashboard, Users, BookOpen, LogOut, Menu, X, BarChart3, Settings as SettingsIcon, Globe, QrCode, Award, Home, Repeat, Search, Calendar, Calculator, FileText, AlertTriangle, Wrench } from 'lucide-react';
 import { isLoggedIn, logout, getCurrentUser } from './services/storage';
 import ContactBubble from './components/ContactBubble';
@@ -41,7 +41,7 @@ const MaintenanceScreen: React.FC = () => {
             <div className="relative">
               <div className="absolute inset-0 bg-blue-400/20 rounded-full blur-2xl animate-pulse"></div>
               <img 
-                src={configData.websiteLogo || "./logo_khoaktck_ctut.png"} 
+                src={configData.websiteLogo || "/logo_khoaktck_ctut.png"} 
                 alt="Logo" 
                 className="relative w-20 h-20 md:w-24 md:h-24 object-contain drop-shadow-2xl"
               />
@@ -114,9 +114,6 @@ const MaintenanceScreen: React.FC = () => {
           </div>
         </div>
       </div>
-      
-      {/* Contact Bubble */}
-      <ContactBubble contacts={configData?.contacts || {}} />
     </>
   );
 };
@@ -137,6 +134,15 @@ const DRLForm = React.lazy(() => import('./pages/DRLForm'));
 const GradingPeriods = React.lazy(() => import('./pages/GradingPeriods'));
 const GPAManager = React.lazy(() => import('./pages/GPAManager'));
 const DRLStatistics = React.lazy(() => import('./pages/DRLStatistics'));
+const AdminPanel = React.lazy(() => import('./pages/AdminPanel'));
+const AdminLogin = React.lazy(() => import('./pages/AdminLogin'));
+const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard'));
+const AdminUsers = React.lazy(() => import('./pages/AdminUsers'));
+const AdminLogs = React.lazy(() => import('./pages/AdminLogs'));
+const AdminSecurity = React.lazy(() => import('./pages/AdminSecurity'));
+const AdminSettings = React.lazy(() => import('./pages/AdminSettings'));
+const AdminRedirect = React.lazy(() => import('./pages/AdminRedirect'));
+const NotFound = React.lazy(() => import('./pages/NotFound'));
 
 // Lazy loading backup pages
 const BackupHome = React.lazy(() => import('./pages/backup').then(m => ({ default: m.BackupHome })));
@@ -251,7 +257,7 @@ const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void; config?: any }> 
         <div className="flex flex-col items-center px-4 py-6 border-b border-gray-100 shrink-0 bg-white text-center relative">
           <button onClick={onClose} className="md:hidden text-gray-400 hover:text-gray-600 absolute top-4 right-4"><X /></button>
           <div className="mb-4">
-            <img src={config?.websiteLogo || "./logo_khoaktck_ctut.png"} alt="Logo" className="w-[56px] h-[56px] object-contain mx-auto" />
+            <img src={config?.websiteLogo || "/logo_khoaktck_ctut.png"} alt="Logo" className="w-[56px] h-[56px] object-contain mx-auto" />
           </div>
           <div className="w-full">
             <div className="font-bold text-[#1e3a8a] text-[10px] uppercase mb-0.5">{config?.universityName?.line1 || "TRƯỜNG ĐẠI HỌC"}</div>
@@ -298,15 +304,6 @@ const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void; config?: any }> 
             title="Quay về trang chủ"
           >
             <Home size={20} /> Trang chủ
-          </Link>
-
-          {/* Nút Cài đặt */}
-          <Link
-            to={isDRLMode ? '/drl/settings' : isGPAMode ? '/gpa/settings' : '/settings'}
-            onClick={() => { if (window.innerWidth < 768) onClose() }}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors border border-gray-200"
-          >
-            <SettingsIcon size={20} /> Cài đặt
           </Link>
 
           <button
@@ -374,38 +371,82 @@ const Layout: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
           {children || <Outlet />}
         </main>
       </div>
-      {/* Contact Bubble */}
-      <ContactBubble contacts={config?.contacts || {}} />
-      {/* Back To Top Button */}
+      {/* Back To Top Button - Chỉ trong Layout */}
       <BackToTop scrollContainerRef={mainContentRef} />
     </div>
   );
 };
 
-const App: React.FC = () => {
-  // Kiểm tra chế độ bảo trì toàn hệ thống từ config
+// Component kiểm tra maintenance mode với bypass cho admin
+const MaintenanceWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
+  
+  // Nếu đang ở admin routes, bỏ qua maintenance check
+  if (location.pathname.startsWith('/admin')) {
+    return <>{children}</>;
+  }
+  
+  // Nếu bật maintenance và không cho phép truy cập, hiển thị màn hình bảo trì
   if (configData.maintenance?.enabled && !configData.maintenance?.allowAccess) {
     return <MaintenanceScreen />;
   }
+  
+  return <>{children}</>;
+};
+
+const App: React.FC = () => {
+  const [config, setConfig] = useState<any>(configData);
+
+  // Load config dynamically
+  useEffect(() => {
+    const loadConfig = async () => {
+      try {
+        const response = await fetch('./config.json?t=' + Date.now());
+        const data = await response.json();
+        setConfig(data);
+      } catch (error) {
+        console.error('Failed to load config:', error);
+      }
+    };
+    loadConfig();
+  }, []);
 
   return (
-    <HashRouter>
+    <BrowserRouter>
       <React.Suspense fallback={<PageLoader />}>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/public" element={<GuestView />} />
-
-          {/* QUẢN LÝ SAO LƯU - Tách biệt hoàn toàn với web chính */}
-          <Route path="/backup" element={<BackupHome />} />
-          <Route path="/backup/local" element={<BackupLocal />} />
-          <Route path="/backup/cloud" element={<BackupCloud />} />
-          <Route path="/backup/restore" element={<BackupRestore />} />
+        <MaintenanceWrapper>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/public" element={<GuestView />} />
 
           {/* TRUY CẬP CÔNG KHAI CHO CÀI ĐẶT (Để cho phép cấu hình trước khi đăng nhập) */}
           <Route path="/settings" element={<Settings />} />
 
           <Route path="/attendance/:activityId" element={<AttendanceScanner />} />
+
+          {/* ADMIN PORTAL - Hệ thống quản trị độc lập */}
+          <Route path="/admin" element={<AdminRedirect />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />}>
+            <Route path="panel" element={<AdminPanel />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="logs" element={<AdminLogs />} />
+            <Route path="security" element={<AdminSecurity />} />
+            <Route path="backup" element={<BackupHome />} />
+            <Route path="backup/local" element={<BackupLocal />} />
+            <Route path="backup/cloud" element={<BackupCloud />} />
+            <Route path="backup/restore" element={<BackupRestore />} />
+          </Route>
+          <Route path="/admin/panel" element={<AdminPanel />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/logs" element={<AdminLogs />} />
+          <Route path="/admin/security" element={<AdminSecurity />} />
+          <Route path="/admin/settings" element={<AdminSettings />} />
+          <Route path="/admin/backup" element={<BackupHome />} />
+          <Route path="/admin/backup/local" element={<BackupLocal />} />
+          <Route path="/admin/backup/cloud" element={<BackupCloud />} />
+          <Route path="/admin/backup/restore" element={<BackupRestore />} />
 
           {/* Xử lý tất cả các route được bảo vệ */}
           <Route path="*" element={
@@ -431,14 +472,21 @@ const App: React.FC = () => {
                   <Route path="/gpa/periods" element={<GradingPeriods />} />
                   <Route path="/gpa/settings" element={<Settings />} />
 
-                  <Route path="*" element={<Navigate to="/" />} />
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </Layout>
             </PrivateRoute>
           } />
+          
+          {/* 404 - Catch all other routes */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        
+        {/* Global Contact Bubble - Hiển thị ở mọi trang */}
+        <ContactBubble contacts={config?.contacts || configData?.contacts || {}} />
+        </MaintenanceWrapper>
       </React.Suspense>
-    </HashRouter>
+    </BrowserRouter>
   );
 };
 

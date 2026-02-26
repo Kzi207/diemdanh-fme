@@ -1,31 +1,44 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Database, Cloud, History, Shield, Server, LogOut, AlertTriangle, CheckCircle } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Database, Cloud, History, Shield, Server, LogOut, AlertTriangle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { isAdminLoggedIn } from '../../services/adminAuth';
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:3004';
 
 const BackupHome: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [serverStatus, setServerStatus] = useState<'online' | 'offline' | 'checking'>('checking');
+  
+  // Check if in admin portal
+  const isInAdminPortal = location.pathname.startsWith('/admin');
 
   useEffect(() => {
-    // Check admin authentication
-    const user = localStorage.getItem('user');
-    if (user) {
-      try {
-        const parsed = JSON.parse(user);
-        if (parsed.role === 'admin') {
-          setIsAuthenticated(true);
-        }
-      } catch {}
+    // If in admin portal, use admin authentication
+    if (isInAdminPortal) {
+      if (isAdminLoggedIn()) {
+        setIsAuthenticated(true);
+      }
+      setIsLoading(false);
+    } else {
+      // Check regular authentication
+      const user = localStorage.getItem('user');
+      if (user) {
+        try {
+          const parsed = JSON.parse(user);
+          if (parsed.role === 'admin') {
+            setIsAuthenticated(true);
+          }
+        } catch {}
+      }
+      setIsLoading(false);
     }
-    setIsLoading(false);
 
     // Check server status
     checkServerStatus();
-  }, []);
+  }, [isInAdminPortal]);
 
   const checkServerStatus = async () => {
     setServerStatus('checking');
@@ -42,8 +55,12 @@ const BackupHome: React.FC = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('user');
-    setIsAuthenticated(false);
+    if (isInAdminPortal) {
+      navigate('/admin/dashboard');
+    } else {
+      localStorage.removeItem('user');
+      setIsAuthenticated(false);
+    }
   };
 
   if (isLoading) {
@@ -55,8 +72,14 @@ const BackupHome: React.FC = () => {
   }
 
   if (!isAuthenticated) {
+    if (isInAdminPortal) {
+      navigate('/admin/login');
+      return null;
+    }
     return <BackupLogin onSuccess={() => setIsAuthenticated(true)} />;
   }
+
+  const basePath = isInAdminPortal ? '/admin/backup' : '/backup';
 
   const features = [
     {
@@ -64,7 +87,7 @@ const BackupHome: React.FC = () => {
       description: 'Tạo và quản lý các bản sao lưu trên server local',
       icon: Server,
       color: 'from-blue-500 to-blue-700',
-      link: '/backup/local',
+      link: `${basePath}/local`,
       badge: 'Cơ bản'
     },
     {
@@ -72,7 +95,7 @@ const BackupHome: React.FC = () => {
       description: 'Sao lưu và khôi phục từ Google Sheet trên đám mây',
       icon: Cloud,
       color: 'from-green-500 to-green-700',
-      link: '/backup/cloud',
+      link: `${basePath}/cloud`,
       badge: 'Đám mây'
     },
     {
@@ -80,7 +103,7 @@ const BackupHome: React.FC = () => {
       description: 'Khôi phục database về trạng thái trước đó',
       icon: History,
       color: 'from-orange-500 to-orange-700',
-      link: '/backup/restore',
+      link: `${basePath}/restore`,
       badge: 'Khẩn cấp'
     }
   ];
@@ -89,47 +112,60 @@ const BackupHome: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       {/* Header */}
       <header className="bg-slate-800/50 backdrop-blur-sm border-b border-slate-700">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-600 rounded-lg">
-              <Database className="text-white" size={24} />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Backup Manager</h1>
-              <p className="text-xs text-slate-400">Hệ thống sao lưu & khôi phục</p>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            {/* Server Status */}
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-700/50 rounded-full">
-              {serverStatus === 'checking' && (
-                <>
-                  <div className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></div>
-                  <span className="text-xs text-slate-300">Đang kiểm tra...</span>
-                </>
-              )}
-              {serverStatus === 'online' && (
-                <>
-                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                  <span className="text-xs text-green-400">Server Online</span>
-                </>
-              )}
-              {serverStatus === 'offline' && (
-                <>
-                  <div className="w-2 h-2 bg-red-400 rounded-full"></div>
-                  <span className="text-xs text-red-400">Server Offline</span>
-                </>
-              )}
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30 transition-colors"
+        <div className="max-w-6xl mx-auto px-6 py-4">
+          {isInAdminPortal && (
+            <Link
+              to="/admin/dashboard"
+              className="inline-flex items-center gap-2 text-slate-400 hover:text-slate-200 mb-4 transition-colors"
             >
-              <LogOut size={16} />
-              <span className="text-sm">Đăng xuất</span>
-            </button>
+              <ArrowLeft size={20} />
+              <span className="font-medium">Quay lại Dashboard</span>
+            </Link>
+          )}
+          
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-600 rounded-lg">
+                <Database className="text-white" size={24} />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-white">Backup Manager</h1>
+                <p className="text-xs text-slate-400">Hệ thống sao lưu & khôi phục</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              {/* Server Status */}
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-700/50 rounded-full">
+                {serverStatus === 'checking' && (
+                  <>
+                    <div className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></div>
+                    <span className="text-xs text-slate-300">Đang kiểm tra...</span>
+                  </>
+                )}
+                {serverStatus === 'online' && (
+                  <>
+                    <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                    <span className="text-xs text-green-400">Server Online</span>
+                  </>
+                )}
+                {serverStatus === 'offline' && (
+                  <>
+                    <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                    <span className="text-xs text-red-400">Server Offline</span>
+                  </>
+                )}
+              </div>
+
+              {!isInAdminPortal && (
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30 transition-colors"
+                >
+                  <LogOut size={16} />
+                  <span className="text-sm">Đăng xuất</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </header>

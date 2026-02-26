@@ -1,14 +1,14 @@
 {
-  "websiteName": "Hệ thống Khoa Kỹ thuật Cơ khí",
-  "websiteLogo": "./logo_khoaktck_ctut.png",
+  "websiteName": "Hệ thống quản lý sinh viên",
+  "websiteLogo": "/logo_khoaktck_ctut.png",
   "universityName": {
     "line1": "Hệ thống điểm danh",
     "line2": ""
   },
-  "departmentName": "Khánh Duy",
+  "departmentName": "Kỹ Thuật Cơ Khí",
   "contacts": {
     "zalo": "https://zalo.me/0939042183",
-    "facebook": "https://facebook.com/kzi207",
+    "facebook": "https://www.facebook.com/kzi207",
     "gmail": "toi05022020@gmail.com",
     "phone": "0939042183"
   },

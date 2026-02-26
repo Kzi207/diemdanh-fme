@@ -6,12 +6,16 @@ import express, { Request, Response, NextFunction, Router } from 'express';
 import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { testConnection, closePool } from './database/db';
 import * as db from './database/db';
 import { autoBackup, scheduleBackup, performBackup, restoreBackup, listBackups, BACKUP_DIR, listGoogleSheetBackups, restoreFromGoogleSheet, backupToGoogleSheet } from './database/backup';
 
 const PORT = parseInt(process.env.PORT || '3004');
 const API_KEY = process.env.API_KEY || 'kzi207-khoaktck-cncd2511';
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123456';
+const ADMIN_SECRET_KEY = process.env.ADMIN_SECRET_KEY || 'kzi207-admin-secret-key-2026';
 const UPLOAD_DIR = path.join(__dirname, 'data', 'uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -25,15 +29,215 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 // =====================================================
+// ADMIN SYSTEM - ACCESS LOGS & TRACKING
+// =====================================================
+interface AccessLog {
+  id: number;
+  username: string;
+  role: string;
+  action: string;
+  timestamp: string;
+  ip?: string;
+  userAgent?: string;
+}
+
+const accessLogs: AccessLog[] = [];
+let logIdCounter = 1;
+
+// Hàm thêm log
+function addAccessLog(username: string, role: string, action: string, req: Request) {
+  const log: AccessLog = {
+    id: logIdCounter++,
+    username,
+    role,
+    action,
+    timestamp: new Date().toISOString(),
+    ip: req.ip || req.headers['x-forwarded-for'] as string || 'unknown',
+    userAgent: req.headers['user-agent'] || 'unknown'
+  };
+  
+  accessLogs.unshift(log); // Thêm vào đầu mảng
+  
+  // Giữ tối đa 10000 logs
+  if (accessLogs.length > 10000) {
+    accessLogs.pop();
+  }
+  
+  console.log(`[ACCESS LOG] ${username} (${role}): ${action}`);
+}
+
+// Middleware tracking user actions
+const trackUserAction = (action: string) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = (req as any).user; // Từ session hoặc auth
+    if (user) {
+      addAccessLog(user.username, user.role, action, req);
+    }
+    next();
+  };
+};
+
+// Admin authentication helpers
+function generateAdminToken(username: string): string {
+  const payload = JSON.stringify({ username, timestamp: Date.now() });
+  return crypto.createHmac('sha256', ADMIN_SECRET_KEY).update(payload).digest('hex');
+}
+
+function verifyAdminToken(token: string): boolean {
+  // Simple token verification - trong thực tế nên dùng JWT
+  return token && token.length > 0;
+}
+
+// =====================================================
+// IP TRACKING & RATE LIMITING
+// =====================================================
+interface IPTracker {
+  ip: string;
+  requests: number[];
+  firstSeen: string;
+  lastSeen: string;
+  totalRequests: number;
+}
+
+interface BlacklistedIP {
+  ip: string;
+  reason: string;
+  timestamp: string;
+  requestCount: number;
+}
+
+interface WhitelistedIP {
+  ip: string;
+  reason: string;
+  timestamp: string;
+}
+
+const ipTracking = new Map<string, IPTracker>();
+const blacklist = new Map<string, BlacklistedIP>();
+const whitelist = new Map<string, WhitelistedIP>();
+const RATE_LIMIT = 20; // requests per second
+const RATE_WINDOW = 1000; // 1 second in ms
+
+// Hàm lấy IP thực từ request
+function getClientIP(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) {
+    const ips = (forwarded as string).split(',');
+    return ips[0].trim();
+  }
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+// Middleware kiểm tra blacklist
+const checkBlacklist = (req: Request, res: Response, next: NextFunction) => {
+  const ip = getClientIP(req);
+  
+  if (blacklist.has(ip)) {
+    const blocked = blacklist.get(ip)!;
+    console.log(`[BLOCKED] IP ${ip} - ${blocked.reason}`);
+    return res.status(403).json({ 
+      error: 'Access Denied', 
+      message: 'Your IP has been blocked due to suspicious activity',
+      reason: blocked.reason 
+    });
+  }
+  
+  next();
+};
+
+// Rate limiting middleware
+const rateLimiter = (req: Request, res: Response, next: NextFunction) => {
+  // Skip cho admin API và static files
+  if (req.path.startsWith('/admin-api') || 
+      req.path.startsWith('/uploads') || 
+      req.path.startsWith('/img')) {
+    return next();
+  }
+
+  const ip = getClientIP(req);
+  
+  // Skip nếu IP trong whitelist
+  if (whitelist.has(ip)) {
+    return next();
+  }
+  const now = Date.now();
+  
+  // Khởi tạo tracker nếu chưa có
+  if (!ipTracking.has(ip)) {
+    ipTracking.set(ip, {
+      ip,
+      requests: [now],
+      firstSeen: new Date().toISOString(),
+      lastSeen: new Date().toISOString(),
+      totalRequests: 1
+    });
+    return next();
+  }
+  
+  const tracker = ipTracking.get(ip)!;
+  
+  // Lọc các request trong time window
+  tracker.requests = tracker.requests.filter(time => now - time < RATE_WINDOW);
+  
+  // Thêm request hiện tại
+  tracker.requests.push(now);
+  tracker.lastSeen = new Date().toISOString();
+  tracker.totalRequests++;
+  
+  // Kiểm tra rate limit
+  if (tracker.requests.length > RATE_LIMIT) {
+    console.log(`[RATE LIMIT] IP ${ip} exceeded limit: ${tracker.requests.length} requests/second`);
+    
+    // Auto-ban IP
+    blacklist.set(ip, {
+      ip,
+      reason: `Spam detected: ${tracker.requests.length} requests/second (limit: ${RATE_LIMIT})`,
+      timestamp: new Date().toISOString(),
+      requestCount: tracker.requests.length
+    });
+    
+    addAccessLog('system', 'security', `IP ${ip} auto-banned for spam`, req);
+    
+    return res.status(429).json({
+      error: 'Too Many Requests',
+      message: 'Rate limit exceeded. Your IP has been temporarily blocked.',
+      limit: RATE_LIMIT,
+      window: `${RATE_WINDOW}ms`
+    });
+  }
+  
+  next();
+};
+
+// Admin authentication middleware
+const authenticateAdmin = (req: Request, res: Response, next: NextFunction) => {
+  const authHeader = req.headers['authorization'];
+  
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Missing token' });
+  }
+
+  const token = authHeader.substring(7);
+  
+  if (!verifyAdminToken(token)) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Invalid token' });
+  }
+
+  next();
+};
+
+// =====================================================
 // MIDDLEWARE XÁC THỰC API KEY
 // =====================================================
 const authenticateApiKey = (req: Request, res: Response, next: NextFunction) => {
-  // Bỏ qua xác thực cho file tĩnh, trạng thái, đăng nhập và các endpoint sao lưu
+  // Bỏ qua xác thực cho file tĩnh, trạng thái, đăng nhập, config và các endpoint admin/backup
   if (req.path.startsWith('/uploads') ||
     req.path.startsWith('/img') ||
     req.path === '/status' ||
     req.path === '/login' ||
-    req.path.startsWith('/backup')) {
+    req.path.startsWith('/config') ||
+    req.path.startsWith('/backup') ||
+    req.path.startsWith('/admin-api')) {
     return next();
   }
 
@@ -47,6 +251,9 @@ const authenticateApiKey = (req: Request, res: Response, next: NextFunction) => 
   next();
 };
 
+// Apply security middleware
+app.use(checkBlacklist);
+app.use(rateLimiter);
 app.use(authenticateApiKey);
 
 // =====================================================
@@ -504,9 +711,12 @@ router.post('/login', async (req, res) => {
     );
 
     if (!user) {
+      addAccessLog(username, 'unknown', 'Đăng nhập thất bại', req);
       return res.status(401).json({ error: 'Sai tên đăng nhập hoặc mật khẩu' });
     }
 
+    addAccessLog(user.username, user.role, 'Đăng nhập hệ thống', req);
+    
     res.json(user);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -617,6 +827,548 @@ router.post('/backup/gsheet/restore', async (req, res) => {
 });
 
 // =====================================================
+// CẤU HÌNH HỆ THỐNG
+// =====================================================
+
+// Cập nhật cấu hình hệ thống
+router.post('/config/update', async (req, res) => {
+  try {
+    const configPath = path.join(__dirname, 'config.json');
+    const newConfig = req.body;
+    
+    // Validate config structure
+    if (!newConfig || typeof newConfig !== 'object') {
+      return res.json({ success: false, error: 'Invalid config data' });
+    }
+
+    // Backup old config trước khi ghi đè
+    const backupPath = path.join(__dirname, 'config.backup.json');
+    if (fs.existsSync(configPath)) {
+      const oldConfig = fs.readFileSync(configPath, 'utf-8');
+      fs.writeFileSync(backupPath, oldConfig, 'utf-8');
+    }
+
+    // Ghi config mới
+    fs.writeFileSync(configPath, JSON.stringify(newConfig, null, 2), 'utf-8');
+    
+    console.log('[CONFIG] Configuration updated successfully');
+    res.json({ success: true, message: 'Config updated successfully' });
+  } catch (error: any) {
+    console.error('[CONFIG ERROR]', error.message);
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Lấy cấu hình hiện tại
+router.get('/config', async (req, res) => {
+  try {
+    const configPath = path.join(__dirname, 'config.json');
+    
+    if (!fs.existsSync(configPath)) {
+      return res.json({ success: false, error: 'Config file not found' });
+    }
+
+    const configData = fs.readFileSync(configPath, 'utf-8');
+    const config = JSON.parse(configData);
+    
+    res.json({ success: true, config });
+  } catch (error: any) {
+    console.error('[CONFIG ERROR]', error.message);
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// =====================================================
+// ADMIN API ENDPOINTS
+// =====================================================
+
+// Admin Login
+router.post('/admin-api/login', (req, res) => {
+  try {
+    const { username, password } = req.body;
+    
+    console.log('[ADMIN LOGIN] Attempt:', { username, password: '***' });
+    console.log('[ADMIN LOGIN] Expected:', { username: ADMIN_USERNAME, password: '***' });
+    console.log('[ADMIN LOGIN] Match:', {
+      usernameMatch: username === ADMIN_USERNAME,
+      passwordMatch: password === ADMIN_PASSWORD
+    });
+
+    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+      const token = generateAdminToken(username);
+      
+      addAccessLog(username, 'admin', 'Đăng nhập Admin Portal', req);
+      
+      console.log('[ADMIN LOGIN] Success!');
+      res.json({
+        success: true,
+        token,
+        username
+      });
+    } else {
+      console.log('[ADMIN LOGIN] Failed - Invalid credentials');
+      res.json({
+        success: false,
+        error: 'Invalid credentials'
+      });
+    }
+  } catch (error: any) {
+    console.error('[ADMIN LOGIN] Error:', error);
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Admin Stats
+router.get('/admin-api/stats', authenticateAdmin, async (req, res) => {
+  try {
+    const users = await db.getUsers();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const todayLogs = accessLogs.filter(log => new Date(log.timestamp) >= today);
+    
+    // Count active users (logged in today)
+    const activeUsernames = new Set(todayLogs.map(log => log.username));
+    
+    res.json({
+      success: true,
+      data: {
+        totalUsers: users.length,
+        activeUsers: activeUsernames.size,
+        totalAccess: accessLogs.length,
+        todayAccess: todayLogs.length
+      }
+    });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Admin Get All Logs
+router.get('/admin-api/logs', authenticateAdmin, (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 100;
+    const logs = accessLogs.slice(0, limit);
+    
+    res.json({
+      success: true,
+      data: logs
+    });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Admin Get All Users
+router.get('/admin-api/users', authenticateAdmin, async (req, res) => {
+  try {
+    const users = await db.getUsers();
+    
+    res.json({
+      success: true,
+      data: users
+    });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Admin Update Config (với authentication)
+router.post('/admin-api/config/update', authenticateAdmin, async (req, res) => {
+  try {
+    const configPath = path.join(__dirname, 'config.json');
+    const newConfig = req.body;
+    
+    if (!newConfig || typeof newConfig !== 'object') {
+      return res.json({ success: false, error: 'Invalid config data' });
+    }
+
+    // Backup old config
+    const backupPath = path.join(__dirname, 'config.backup.json');
+    if (fs.existsSync(configPath)) {
+      const oldConfig = fs.readFileSync(configPath, 'utf-8');
+      fs.writeFileSync(backupPath, oldConfig, 'utf-8');
+    }
+
+    // Write new config
+    fs.writeFileSync(configPath, JSON.stringify(newConfig, null, 2), 'utf-8');
+    
+    addAccessLog('admin', 'admin', 'Cập nhật cấu hình hệ thống', req);
+    
+    console.log('[CONFIG] Configuration updated by admin');
+    res.json({ success: true, message: 'Config updated successfully' });
+  } catch (error: any) {
+    console.error('[CONFIG ERROR]', error.message);
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// =====================================================
+// ADMIN API - IP BLACKLIST MANAGEMENT
+// =====================================================
+
+// Lấy danh sách IP bị chặn
+router.get('/admin-api/blacklist', authenticateAdmin, (req, res) => {
+  try {
+    const blacklistArray = Array.from(blacklist.values()).sort((a, b) => 
+      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+    
+    res.json({ 
+      success: true, 
+      data: blacklistArray,
+      total: blacklistArray.length
+    });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Lấy thông tin IP tracking
+router.get('/admin-api/ip-tracking', authenticateAdmin, (req, res) => {
+  try {
+    const trackingArray = Array.from(ipTracking.values())
+      .map(tracker => ({
+        ip: tracker.ip,
+        totalRequests: tracker.totalRequests,
+        recentRequests: tracker.requests.length,
+        firstSeen: tracker.firstSeen,
+        lastSeen: tracker.lastSeen
+      }))
+      .sort((a, b) => b.totalRequests - a.totalRequests)
+      .slice(0, 100); // Top 100 IPs
+    
+    res.json({ 
+      success: true, 
+      data: trackingArray,
+      total: ipTracking.size
+    });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Unban IP
+router.post('/admin-api/blacklist/unban', authenticateAdmin, (req, res) => {
+  try {
+    const { ip } = req.body;
+    
+    if (!ip) {
+      return res.json({ success: false, error: 'IP address required' });
+    }
+    
+    if (!blacklist.has(ip)) {
+      return res.json({ success: false, error: 'IP not found in blacklist' });
+    }
+    
+    blacklist.delete(ip);
+    addAccessLog('admin', 'admin', `Unban IP: ${ip}`, req);
+    
+    console.log(`[UNBAN] IP ${ip} unbanned by admin`);
+    res.json({ success: true, message: `IP ${ip} has been unbanned` });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Ban IP manually
+router.post('/admin-api/blacklist/ban', authenticateAdmin, (req, res) => {
+  try {
+    const { ip, reason } = req.body;
+    
+    if (!ip) {
+      return res.json({ success: false, error: 'IP address required' });
+    }
+    
+    blacklist.set(ip, {
+      ip,
+      reason: reason || 'Manually banned by admin',
+      timestamp: new Date().toISOString(),
+      requestCount: 0
+    });
+    
+    addAccessLog('admin', 'admin', `Ban IP: ${ip}`, req);
+    
+    console.log(`[BAN] IP ${ip} banned manually by admin`);
+    res.json({ success: true, message: `IP ${ip} has been banned` });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Clear IP tracking data
+router.post('/admin-api/ip-tracking/clear', authenticateAdmin, (req, res) => {
+  try {
+    const oldSize = ipTracking.size;
+    ipTracking.clear();
+    
+    addAccessLog('admin', 'admin', 'Clear IP tracking data', req);
+    
+    console.log(`[CLEAR] Cleared ${oldSize} IP tracking records`);
+    res.json({ success: true, message: `Cleared ${oldSize} tracking records` });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Clear blacklist
+router.post('/admin-api/blacklist/clear', authenticateAdmin, (req, res) => {
+  try {
+    const oldSize = blacklist.size;
+    blacklist.clear();
+    
+    addAccessLog('admin', 'admin', 'Clear blacklist', req);
+    
+    console.log(`[CLEAR] Cleared ${oldSize} blacklisted IPs`);
+    res.json({ success: true, message: `Cleared ${oldSize} blacklisted IPs` });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// =====================================================
+// ADMIN API - IP WHITELIST MANAGEMENT
+// =====================================================
+
+// Lấy danh sách IP được miễn trừ
+router.get('/admin-api/whitelist', authenticateAdmin, (req, res) => {
+  try {
+    const whitelistArray = Array.from(whitelist.values()).sort((a, b) => 
+      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+    
+    res.json({ 
+      success: true, 
+      data: whitelistArray,
+      total: whitelistArray.length
+    });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Thêm IP vào whitelist
+router.post('/admin-api/whitelist/add', authenticateAdmin, (req, res) => {
+  try {
+    const { ip, reason } = req.body;
+    
+    if (!ip) {
+      return res.json({ success: false, error: 'IP address required' });
+    }
+    
+    // Nếu IP đang bị ban, gỡ ban trước
+    if (blacklist.has(ip)) {
+      blacklist.delete(ip);
+    }
+    
+    whitelist.set(ip, {
+      ip,
+      reason: reason || 'Whitelisted by admin',
+      timestamp: new Date().toISOString()
+    });
+    
+    addAccessLog('admin', 'admin', `Whitelist IP: ${ip}`, req);
+    
+    console.log(`[WHITELIST] IP ${ip} added to whitelist`);
+    res.json({ success: true, message: `IP ${ip} has been whitelisted` });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Remove IP từ whitelist
+router.post('/admin-api/whitelist/remove', authenticateAdmin, (req, res) => {
+  try {
+    const { ip } = req.body;
+    
+    if (!ip) {
+      return res.json({ success: false, error: 'IP address required' });
+    }
+    
+    if (!whitelist.has(ip)) {
+      return res.json({ success: false, error: 'IP not found in whitelist' });
+    }
+    
+    whitelist.delete(ip);
+    addAccessLog('admin', 'admin', `Remove IP from whitelist: ${ip}`, req);
+    
+    console.log(`[WHITELIST] IP ${ip} removed from whitelist`);
+    res.json({ success: true, message: `IP ${ip} has been removed from whitelist` });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// Clear whitelist
+router.post('/admin-api/whitelist/clear', authenticateAdmin, (req, res) => {
+  try {
+    const oldSize = whitelist.size;
+    whitelist.clear();
+    
+    addAccessLog('admin', 'admin', 'Clear whitelist', req);
+    
+    console.log(`[CLEAR] Cleared ${oldSize} whitelisted IPs`);
+    res.json({ success: true, message: `Cleared ${oldSize} whitelisted IPs` });
+  } catch (error: any) {
+    res.json({ success: false, error: error.message });
+  }
+});
+
+// =====================================================
+// SQL MANAGEMENT ENDPOINTS
+// =====================================================
+
+// Test SQL Connection with custom config
+router.post('/admin-api/sql/test-connection', async (req, res) => {
+  try {
+    const { host, port, user, password, database } = req.body;
+    
+    if (!host || !user) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Missing required fields: host, user' 
+      });
+    }
+
+    const mysql = await import('mysql2/promise');
+    
+    // Test connection without database first
+    const testConfig = {
+      host,
+      port: port || 3306,
+      user,
+      password: password || '',
+    };
+
+    try {
+      const connection = await mysql.createConnection(testConfig);
+      await connection.ping();
+      
+      // Try to use the database if specified
+      if (database) {
+        try {
+          await connection.query(`USE \`${database}\``);
+        } catch (dbError: any) {
+          await connection.end();
+          return res.json({
+            success: true,
+            warning: true,
+            message: `Connected to MySQL, but database '${database}' does not exist. It will be created during migration.`
+          });
+        }
+      }
+      
+      await connection.end();
+      
+      res.json({ 
+        success: true, 
+        message: 'Connection successful!' 
+      });
+    } catch (connError: any) {
+      res.json({ 
+        success: false, 
+        error: `Connection failed: ${connError.message}` 
+      });
+    }
+  } catch (error: any) {
+    res.json({ 
+      success: false, 
+      error: error.message 
+    });
+  }
+});
+
+// Run Migration - Create database and tables
+router.post('/admin-api/sql/run-migration', async (req, res) => {
+  try {
+    const { host, port, user, password, database } = req.body;
+    
+    if (!host || !user || !database) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Missing required fields: host, user, database' 
+      });
+    }
+
+    const mysql = await import('mysql2/promise');
+    
+    // Step 1: Connect without database
+    const connection = await mysql.createConnection({
+      host,
+      port: port || 3306,
+      user,
+      password: password || '',
+      multipleStatements: true
+    });
+
+    let tablesCreated = 0;
+    
+    try {
+      // Step 2: Create database if not exists
+      await connection.query(`CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+      console.log(`[MIGRATION] Database '${database}' ready`);
+      
+      // Step 3: Use the database
+      await connection.query(`USE \`${database}\``);
+      
+      // Step 4: Read and execute schema.sql
+      const schemaPath = path.join(__dirname, 'database', 'schema.sql');
+      
+      if (!fs.existsSync(schemaPath)) {
+        throw new Error('schema.sql file not found');
+      }
+      
+      const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+      
+      // Split by statement and execute
+      const statements = schemaSql
+        .split(';')
+        .map(s => s.trim())
+        .filter(s => s.length > 0 && !s.startsWith('--') && s.toUpperCase() !== 'USE');
+      
+      for (const statement of statements) {
+        if (statement.includes('CREATE TABLE') || statement.includes('CREATE DATABASE')) {
+          try {
+            await connection.query(statement);
+            if (statement.includes('CREATE TABLE')) {
+              tablesCreated++;
+              const match = statement.match(/CREATE TABLE.*?`(\w+)`/i);
+              if (match) {
+                console.log(`[MIGRATION] Created table: ${match[1]}`);
+              }
+            }
+          } catch (execError: any) {
+            // Ignore "already exists" errors
+            if (!execError.message.includes('already exists')) {
+              console.warn(`[MIGRATION] Warning: ${execError.message}`);
+            }
+          }
+        }
+      }
+      
+      await connection.end();
+      
+      console.log(`[MIGRATION] Complete! ${tablesCreated} tables created/updated`);
+      
+      res.json({ 
+        success: true, 
+        tablesCreated,
+        message: `Migration completed successfully! ${tablesCreated} tables created/updated.`
+      });
+    } catch (migError: any) {
+      await connection.end();
+      throw migError;
+    }
+  } catch (error: any) {
+    console.error('[MIGRATION ERROR]', error.message);
+    res.json({ 
+      success: false, 
+      error: error.message 
+    });
+  }
+});
+
+// =====================================================
 // GẮN ROUTER
 // =====================================================
 app.use('/', router);
@@ -658,6 +1410,10 @@ async function startServer() {
     console.log(`\n[SERVER] Running at http://localhost:${PORT}`);
     console.log(`[DATABASE] MySQL connected`);
     console.log(`[UPLOADS] ${UPLOAD_DIR}`);
+    console.log(`\n[ADMIN] Admin Portal enabled`);
+    console.log(`[ADMIN] Username: ${ADMIN_USERNAME}`);
+    console.log(`[ADMIN] Password: ${ADMIN_PASSWORD.substring(0, 3)}***`);
+    console.log(`[ADMIN] Login at: /admin-api/login`);
   });
 }
 

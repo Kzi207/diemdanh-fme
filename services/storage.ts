@@ -75,6 +75,31 @@ export const saveFirebaseConfig = (config: any) => {
     localStorage.setItem(STORAGE_KEY_FIREBASE, JSON.stringify(config));
 };
 
+// --- SQL CONFIG ---
+const STORAGE_KEY_SQL = 'sql_config';
+
+export interface SqlConfig {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+}
+
+export const getSqlConfig = (): SqlConfig | null => {
+  const str = localStorage.getItem(STORAGE_KEY_SQL);
+  try {
+    return str ? JSON.parse(str) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveSqlConfig = (config: SqlConfig) => {
+  localStorage.setItem(STORAGE_KEY_SQL, JSON.stringify(config));
+};
+
+
 // --- CORE API ---
 async function fetchAPI(endpoint: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', body?: any): Promise<any> {
   const baseUrl = getApiUrl();

@@ -17,6 +17,20 @@ dist-ssr
 .env.local
 .env.*.local
 
+# Backup and temp files
+*.backup
+*.backup.*
+*.bak
+*.tmp
+*.old
+*.test.js
+*.test.ts
+*.zip
+*.rar
+*.7z
+backups/.last*
+config.backup.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

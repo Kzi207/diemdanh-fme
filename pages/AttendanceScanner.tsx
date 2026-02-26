@@ -330,24 +330,24 @@ const AttendanceScanner: React.FC = () => {
 
   const getStatusColor = () => {
     switch(scanResult.status) {
-      case 'processing': return 'bg-blue-50 border-blue-500 text-blue-800';
-      case 'success': return 'bg-green-100 border-green-500 text-green-800';
-      case 'duplicate': return 'bg-yellow-100 border-yellow-500 text-yellow-800';
-      case 'error': return 'bg-red-100 border-red-500 text-red-800';
-      default: return 'bg-white border-gray-200 text-gray-600';
+      case 'processing': return 'bg-gradient-to-br from-blue-50 to-cyan-50 border-blue-500 text-blue-800';
+      case 'success': return 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-500 text-green-800';
+      case 'duplicate': return 'bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-500 text-yellow-800';
+      case 'error': return 'bg-gradient-to-br from-red-50 to-pink-50 border-red-500 text-red-800';
+      default: return 'bg-gradient-to-br from-white to-slate-50 border-slate-300 text-slate-600';
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex flex-col">
       {/* Header */}
-      <div className="p-4 bg-gray-800 text-white flex items-center gap-4 shadow-md z-10">
-        <button onClick={() => navigate('/activities')} className="p-2 hover:bg-gray-700 rounded-full">
-          <ArrowLeft />
+      <div className="p-4 bg-gradient-to-r from-slate-800 to-slate-700 text-white flex items-center gap-4 shadow-lg z-10 border-b border-slate-600">
+        <button onClick={() => navigate('/activities')} className="group p-2.5 hover:bg-white/10 bg-slate-700/50 border border-slate-600 rounded-xl transition-all shadow-sm hover:shadow-md">
+          <ArrowLeft className="group-hover:text-blue-300 transition-colors" />
         </button>
         <div className="overflow-hidden">
-          <h1 className="font-bold text-lg whitespace-nowrap">Điểm Danh QR</h1>
-          <p className="text-sm text-gray-400 truncate">{activity?.name || 'Đang tải...'}</p>
+          <h1 className="font-bold text-lg md:text-xl whitespace-nowrap bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">Điểm Danh QR</h1>
+          <p className="text-sm text-slate-300 truncate">{activity?.name || 'Đang tải...'}</p>
         </div>
       </div>
 
@@ -373,18 +373,18 @@ const AttendanceScanner: React.FC = () => {
         
         {/* Scanner Frame Overlay */}
         {!cameraError && (
-            <div className="relative z-10 w-[90vw] h-[90vw] max-w-[500px] max-h-[500px] sm:w-[600px] sm:h-[600px] sm:max-w-none sm:max-h-none border-2 border-blue-400/80 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.6)]">
-                <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-blue-500 -mt-0.5 -ml-0.5 rounded-tl-lg"></div>
-                <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-blue-500 -mt-0.5 -mr-0.5 rounded-tr-lg"></div>
-                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-blue-500 -mb-0.5 -ml-0.5 rounded-bl-lg"></div>
-                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-blue-500 -mb-0.5 -mr-0.5 rounded-br-lg"></div>
+            <div className="relative z-10 w-[90vw] h-[90vw] max-w-[500px] max-h-[500px] sm:w-[600px] sm:h-[600px] sm:max-w-none sm:max-h-none border-4 border-blue-400/90 rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,0.65),0_0_30px_rgba(96,165,250,0.4)]">
+                <div className="absolute top-0 left-0 w-10 h-10 border-t-[5px] border-l-[5px] border-blue-400 -mt-0.5 -ml-0.5 rounded-tl-2xl shadow-[0_0_15px_rgba(96,165,250,0.6)]"></div>
+                <div className="absolute top-0 right-0 w-10 h-10 border-t-[5px] border-r-[5px] border-blue-400 -mt-0.5 -mr-0.5 rounded-tr-2xl shadow-[0_0_15px_rgba(96,165,250,0.6)]"></div>
+                <div className="absolute bottom-0 left-0 w-10 h-10 border-b-[5px] border-l-[5px] border-blue-400 -mb-0.5 -ml-0.5 rounded-bl-2xl shadow-[0_0_15px_rgba(96,165,250,0.6)]"></div>
+                <div className="absolute bottom-0 right-0 w-10 h-10 border-b-[5px] border-r-[5px] border-blue-400 -mb-0.5 -mr-0.5 rounded-br-2xl shadow-[0_0_15px_rgba(96,165,250,0.6)]"></div>
                 
                 {/* Scanning line animation */}
-                <div className="absolute top-0 left-0 w-full h-0.5 bg-red-500/80 shadow-[0_0_10px_rgba(239,68,68,0.8)] animate-[scan_2s_ease-in-out_infinite]"></div>
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-400 to-transparent shadow-[0_0_15px_rgba(239,68,68,0.9)] animate-[scan_2s_ease-in-out_infinite]"></div>
 
                 <div className="absolute inset-0 flex items-center justify-center">
-                    <p className="text-white/80 text-xs font-medium px-2 py-1 bg-black/40 rounded-full backdrop-blur-sm">
-                        Giữ mã QR trong khung
+                    <p className="text-white text-sm font-bold px-4 py-2 bg-black/60 rounded-2xl backdrop-blur-md border border-white/20 shadow-lg">
+                        📱 Giữ mã QR trong khung
                     </p>
                 </div>
             </div>
@@ -392,33 +392,33 @@ const AttendanceScanner: React.FC = () => {
       </div>
 
       {/* Result Panel */}
-      <div className="bg-white z-30 shadow-[0_-5px_20px_rgba(0,0,0,0.3)] pb-6 pt-4 px-4 rounded-t-2xl min-h-[180px]">
-        <div className={`p-4 rounded-xl border-l-4 flex items-start gap-3 transition-all duration-200 ${getStatusColor()}`}>
-            {scanResult.status === 'processing' && <Camera className="shrink-0 text-blue-600 mt-1" size={24} />}
-          {scanResult.status === 'success' && <CheckCircle className="shrink-0 text-green-600 mt-1" size={24} />}
-          {scanResult.status === 'duplicate' && <AlertCircle className="shrink-0 text-yellow-600 mt-1" size={24} />}
-          {scanResult.status === 'error' && <XCircle className="shrink-0 text-red-600 mt-1" size={24} />}
-          {scanResult.status === 'idle' && <Camera className="shrink-0 text-gray-400 mt-1" size={24} />}
+      <div className="bg-gradient-to-br from-white to-slate-50 z-30 shadow-[0_-5px_30px_rgba(0,0,0,0.4)] pb-6 pt-4 px-4 rounded-t-3xl min-h-[180px] border-t-4 border-blue-200">
+        <div className={`p-4 md:p-5 rounded-2xl border-l-[6px] flex items-start gap-3 md:gap-4 transition-all duration-200 shadow-lg ${getStatusColor()}`}>
+            {scanResult.status === 'processing' && <Camera className="shrink-0 text-blue-600 mt-1 animate-pulse" size={28} />}
+          {scanResult.status === 'success' && <CheckCircle className="shrink-0 text-green-600 mt-1" size={28} />}
+          {scanResult.status === 'duplicate' && <AlertCircle className="shrink-0 text-yellow-600 mt-1" size={28} />}
+          {scanResult.status === 'error' && <XCircle className="shrink-0 text-red-600 mt-1" size={28} />}
+          {scanResult.status === 'idle' && <Camera className="shrink-0 text-slate-400 mt-1" size={28} />}
           
           <div className="flex-1">
-            <h3 className="font-bold text-lg leading-tight">
+            <h3 className="font-black text-xl md:text-2xl leading-tight">
                 {scanResult.status === 'idle' ? 'Sẵn sàng' : 
                 scanResult.status === 'processing' ? 'Đang xử lý' :
                  scanResult.status === 'success' ? 'Thành công' : 
                  scanResult.status === 'duplicate' ? 'Đã điểm danh' : 'Thất bại'}
             </h3>
-            <p className="text-sm mt-1 font-medium opacity-90">{scanResult.message}</p>
+            <p className="text-sm md:text-base mt-1 font-semibold opacity-90">{scanResult.message}</p>
             
             {scanResult.student && (
-                <div className="mt-3 pt-3 border-t border-black/5 grid grid-cols-1 gap-1 text-sm">
-                    <div className="font-bold text-base text-gray-900 uppercase">
+                <div className="mt-4 pt-4 border-t-2 border-black/10 grid grid-cols-1 gap-2 text-sm md:text-base">
+                    <div className="font-black text-lg md:text-xl text-gray-900 uppercase">
                         {scanResult.student.lastName} {scanResult.student.firstName}
                     </div>
-                    <div className="text-gray-600 font-mono">
-                        MSSV: <span className="font-bold text-gray-800">{scanResult.student.id}</span>
+                    <div className="text-gray-600 font-mono bg-white/50 rounded-lg p-2 inline-block">
+                        MSSV: <span className="font-bold text-gray-900">{scanResult.student.id}</span>
                     </div>
-                    <div className="text-gray-500 text-xs">
-                        Ngày sinh: {scanResult.student.dob}
+                    <div className="text-gray-500 text-xs md:text-sm">
+                        🎂 Ngày sinh: {scanResult.student.dob}
                     </div>
                 </div>
             )}
@@ -439,7 +439,7 @@ const AttendanceScanner: React.FC = () => {
       {showBackToTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-6 right-6 z-50 p-3 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all duration-300 hover:scale-110"
+          className="fixed bottom-6 right-6 z-50 p-3 md:p-4 bg-gradient-to-br from-blue-600 to-cyan-600 text-white rounded-2xl shadow-xl hover:from-blue-700 hover:to-cyan-700 transition-all duration-300 hover:scale-110 border-2 border-blue-400"
           title="Quay lại đầu trang"
         >
           <ArrowUp size={24} />

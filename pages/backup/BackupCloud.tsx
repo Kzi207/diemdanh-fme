@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Cloud, Download, RefreshCw, Upload, CheckCircle, AlertTriangle, Clock, ExternalLink } from 'lucide-react';
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:3004';
@@ -10,6 +10,10 @@ interface CloudBackup {
 }
 
 const BackupCloud: React.FC = () => {
+  const location = useLocation();
+  const isInAdminPortal = location.pathname.startsWith('/admin');
+  const backPath = isInAdminPortal ? '/admin/backup' : '/backup';
+  
   const [backups, setBackups] = useState<CloudBackup[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -113,7 +117,7 @@ const BackupCloud: React.FC = () => {
       <header className="bg-slate-800/50 backdrop-blur-sm border-b border-slate-700">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center gap-4">
           <Link
-            to="/backup"
+            to={backPath}
             className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
           >
             <ArrowLeft className="text-slate-400" size={20} />
