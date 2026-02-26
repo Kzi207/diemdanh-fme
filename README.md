@@ -202,7 +202,24 @@ npm run dev
 npm run build
 npm start
 ```
+.env
+```bash
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=diemdanh
+API_KEY=
+PORT=3004
+VITE_API_URL=localhost:3004
 
+# Admin Portal Credentials
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=admin123456
+ADMIN_SECRET_KEY=
+
+# Google Sheet Backup API (Deploy Apps Script và paste URL vào đây)
+GOOGLE_SHEET_API=
+```
 ## 📖 Hướng dẫn sử dụng
 
 ### 🔐 Đăng nhập lần đầu
