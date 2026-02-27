@@ -10,12 +10,12 @@ const STORAGE_KEY_USER = 'current_user';
 const STORAGE_KEY_FIREBASE = 'firebase_config';
 
 const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyALqNYmM4mwrpgttm9AFmc8sPOIvUMGuUw",
-  authDomain: "loign-d92d1.firebaseapp.com",
-  projectId: "loign-d92d1",
-  storageBucket: "loign-d92d1.firebasestorage.app",
-  messagingSenderId: "1027255878750",
-  appId: "1:1027255878750:web:566bbbc6b75c30a98160cf",
+  apiKey: "",
+  authDomain: "l",
+  projectId: "loign",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: "",
   measurementId: "G-KRFHT72YJR"
 };
 
